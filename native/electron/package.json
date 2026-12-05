@@ -1,0 +1,5 @@
+{"name":"tech-tycoon-3d","version":"1.0.0","description":"Tech Tycoon 3D by ZZ Studio","author":"ZZ Studio","main":"main.js",
+"scripts":{"start":"electron .","dist":"electron-builder --publish never"},
+"devDependencies":{"electron":"^31.0.0","electron-builder":"^24.13.3"},
+"build":{"appId":"com.zzstudio.techtycoon","productName":"Tech Tycoon 3D","files":["main.js","offline.html","config.json","icon.png"],"directories":{"output":"dist"},
+"win":{"target":"nsis"},"mac":{"target":"dmg","category":"public.app-category.games"},"linux":{"target":"AppImage","category":"Game"}}}
