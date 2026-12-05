@@ -1,4 +1,4 @@
-const V='tt-v1',SHELL=['/play.html','/manifest.webmanifest','/icon-192.png'];
+const V='tt-v2',SHELL=['/play.html','/i18n.js','/manifest.webmanifest','/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

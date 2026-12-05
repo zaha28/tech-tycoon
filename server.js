@@ -16,18 +16,20 @@ async function token(){
   const j=await r.json();if(!r.ok)throw new Error('Google auth: '+JSON.stringify(j));
   tk={t:j.access_token,x:Date.now()+(j.expires_in-120)*1e3};return tk.t;
 }
-const docUrl=(em,col)=>`${FS}/v1/projects/${SA.project_id}/databases/(default)/documents/${col==='co'?'companies':'users'}/${col==='co'?em:crypto.createHash('sha256').update(em).digest('hex')}`;
-let U={};const DB=path.join(E.DATA_DIR||__dirname,'users.json');let C={};const DBC=path.join(E.DATA_DIR||__dirname,'companies.json');try{C=JSON.parse(fs.readFileSync(DBC,'utf8'))}catch(e){}
-const sv=()=>{try{fs.writeFileSync(DB,JSON.stringify(U));fs.writeFileSync(DBC,JSON.stringify(C))}catch(e){console.error(e)}};
+const colName=col=>col==='co'?'companies':col==='lib'?'library':'users';
+const docUrl=(em,col)=>`${FS}/v1/projects/${SA.project_id}/databases/(default)/documents/${colName(col)}/${(col==='co'||col==='lib')?em:crypto.createHash('sha256').update(em).digest('hex')}`;
+let U={};const DB=path.join(E.DATA_DIR||__dirname,'users.json');let C={},LL={};const DBC=path.join(E.DATA_DIR||__dirname,'companies.json'),DBL=path.join(E.DATA_DIR||__dirname,'library.json');try{C=JSON.parse(fs.readFileSync(DBC,'utf8'))}catch(e){}try{LL=JSON.parse(fs.readFileSync(DBL,'utf8'))}catch(e){}
+const sv=()=>{try{fs.writeFileSync(DB,JSON.stringify(U));fs.writeFileSync(DBC,JSON.stringify(C));fs.writeFileSync(DBL,JSON.stringify(LL))}catch(e){console.error(e)}};
 const store=SA?{
   async get(em,col){const r=await fetch(docUrl(em,col),{headers:{Authorization:'Bearer '+await token()}});if(r.status===404)return null;
     if(!r.ok)throw new Error('Firestore get '+r.status+' '+await r.text());return JSON.parse((await r.json()).fields.json.stringValue)},
+  async list(col){const out=[];let tok='';do{const r=await fetch(`${FS}/v1/projects/${SA.project_id}/databases/(default)/documents/${colName(col)}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`,{headers:{Authorization:'Bearer '+await token()}});if(!r.ok)throw new Error('Firestore list '+r.status);const j=await r.json();(j.documents||[]).forEach(d=>{try{out.push(JSON.parse(d.fields.json.stringValue))}catch(e){}});tok=j.nextPageToken||''}while(tok);return out},
   async del(em,col){const r=await fetch(docUrl(em,col),{method:'DELETE',headers:{Authorization:'Bearer '+await token()}});if(!r.ok&&r.status!==404)throw new Error('Firestore del '+r.status)},
   async put(em,u,col){const r=await fetch(docUrl(em,col),{method:'PATCH',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},
     body:JSON.stringify({fields:{email:{stringValue:em},json:{stringValue:JSON.stringify(u)}}})});
     if(!r.ok)throw new Error('Firestore put '+r.status+' '+await r.text())}
 }:(()=>{try{U=JSON.parse(fs.readFileSync(DB,'utf8'))}catch(e){}
-  return {async get(em,col){return (col==='co'?C:U)[em]||null},async put(em,u,col){(col==='co'?C:U)[em]=u;sv()},async del(em,col){delete (col==='co'?C:U)[em];sv()}}})();
+  return {async list(col){return Object.values(LL)},async get(em,col){return (col==='co'?C:col==='lib'?LL:U)[em]||null},async put(em,u,col){(col==='co'?C:col==='lib'?LL:U)[em]=u;sv()},async del(em,col){delete (col==='co'?C:col==='lib'?LL:U)[em];sv()}}})();
 /* ---------- Версия сборки (для автообновления в приложениях) ---------- */
 const VER=(()=>{const h=crypto.createHash('sha256');const walk=d=>fs.readdirSync(d).sort().forEach(f=>{const p=path.join(d,f);fs.statSync(p).isDirectory()?walk(p):h.update(f).update(fs.readFileSync(p))});try{walk(PUB)}catch(e){}return h.digest('hex')})();
 /* ---------- Безопасность ---------- */
@@ -64,6 +66,14 @@ function ap(st,p){for(const k in p){if(!PK.has(k))continue;const v=p[k];
   else if(k[0]==='+'){const q=k.slice(1);st[q]=(+st[q]||0)+(+v||0)}
   else if(k[0]==='~'){const q=k.slice(1);st[q]=Object.assign(st[q]||{},v)}
   else st[k]=v}}
+/* ---------- Библиотека игр ---------- */
+const LIB={},dirtyLib=new Set(),lastPub={};let libLoaded=false;
+async function libInit(){if(libLoaded)return;try{(await store.list('lib')).forEach(x=>{if(x&&x.id)LIB[x.id]=x})}catch(e){console.error('library load',e.message)}libLoaded=true}
+setInterval(async()=>{for(const id of [...dirtyLib]){dirtyLib.delete(id);try{if(LIB[id])await store.put(id,LIB[id],'lib')}catch(e){console.error('lib save',e.message);dirtyLib.add(id)}}},5000);
+const HEX=/^#[0-9a-fA-F]{6}$/,num=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d};
+const cleanObj=a=>(Array.isArray(a)?a:[]).slice(0,60).map(o=>({t:num(o.t,0,11,0)|0,x:num(o.x,-9,9,0),y:num(o.y,-2,9,.5),z:num(o.z,-9,9,0),rx:num(o.rx,-7,7,0),ry:num(o.ry,-7,7,0),rz:num(o.rz,-7,7,0),sx:num(o.sx,.04,9,1),sy:num(o.sy,.04,9,1),sz:num(o.sz,.04,9,1),c:HEX.test(o&&o.c)?o.c:'#8899aa',m:num(o.m,0,1,.2),ro:num(o.ro,0,1,.5),e:HEX.test(o&&o.e)?o.e:'#000000',ei:num(o.ei,0,3,0),op:num(o.op,.1,1,1),w:o.w?1:0}));
+const cleanEnv=e=>({g:HEX.test(e&&e.g)?e.g:'#1c2433',s:HEX.test(e&&e.s)?e.s:'#0b1220'});
+const hot=(g,now)=>g.likes.length/Math.pow((now-g.created)/36e5+2,1.5)+g.score*.001;
 /* ---------- Сервер ---------- */
 const J=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json'});res.end(JSON.stringify(o))};
 const mime={'.html':'text/html;charset=utf-8','.txt':'text/plain','.xml':'application/xml','.png':'image/png','.ico':'image/x-icon','.js':'text/javascript','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
@@ -103,7 +113,27 @@ http.createServer((req,res)=>{
       if(!auth)return J(res,401,{error:'Нужно войти.'});
       const u=await store.get(auth);if(!u)return J(res,401,{error:'Нужно войти.'});
       if(ep==='me')return J(res,200,{email:auth,nick:u.nick});
-      if(ep==='delete'){if(u.pw!==hpw(pw,u.salt))return J(res,401,{error:'Неверный пароль.'});await store.del(auth);return J(res,200,{ok:true})}
+      if(ep==='delete'){if(u.pw!==hpw(pw,u.salt))return J(res,401,{error:'Неверный пароль.'});await libInit();const mh=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);for(const k of Object.keys(LIB))if(LIB[k].owner===mh){delete LIB[k];dirtyLib.delete(k);await store.del(k,'lib')}await store.del(auth);return J(res,200,{ok:true})}
+      if(ep.startsWith('lib/')){
+        await libInit();const me=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);
+        const pub=g=>({id:g.id,title:g.title,desc:g.desc,author:g.author,genre:g.genre,score:g.score,likes:g.likes.length,liked:g.likes.includes(me),n:g.obj.length,mine:g.owner===me,created:g.created});
+        const g=LIB[String(b.id||'')];
+        if(ep==='lib/list'){let a=Object.values(LIB).filter(x=>x.rep.length<5);const q=String(b.q||'').trim().toLowerCase().slice(0,40);if(q)a=a.filter(x=>(x.title+' '+x.author).toLowerCase().includes(q));
+          const now=Date.now();a.sort(b.sort==='new'?(x,y)=>y.created-x.created:b.sort==='top'?(x,y)=>y.likes.length-x.likes.length||y.created-x.created:(x,y)=>hot(y,now)-hot(x,now));
+          const pg=Math.max(0,Math.min(500,+b.page||0)),PS=20;return J(res,200,{items:a.slice(pg*PS,pg*PS+PS).map(pub),more:a.length>pg*PS+PS})}
+        if(ep==='lib/publish'){const title=String(b.title||'').trim().slice(0,40),desc=String(b.desc||'').trim().slice(0,200),it=b.item||{};
+          if(title.length<2)return J(res,400,{error:'Название от 2 до 40 символов.'});
+          if(Date.now()-(lastPub[me]||0)<30000)return J(res,429,{error:'Подождите немного перед следующей публикацией.'});
+          if(Object.values(LIB).filter(x=>x.owner===me).length>=10)return J(res,409,{error:'Можно опубликовать не больше 10 игр. Удалите одну из старых.'});
+          lastPub[me]=Date.now();const id=crypto.randomBytes(6).toString('hex');
+          const item={id,owner:me,author:u.nick,title,desc,genre:String(it.genre||'').slice(0,20),score:num(it.score,0,10,5),obj:cleanObj(it.obj),env:cleanEnv(it.env),likes:[],rep:[],created:Date.now()};
+          LIB[id]=item;await store.put(id,item,'lib');return J(res,200,{id})}
+        if(!g||(g.rep.length>=5&&g.owner!==me))return J(res,404,{error:'Игра не найдена.'});
+        if(ep==='lib/get')return J(res,200,{obj:g.obj,env:g.env,title:g.title});
+        if(ep==='lib/like'){const i=g.likes.indexOf(me);if(i<0)g.likes.push(me);else g.likes.splice(i,1);dirtyLib.add(g.id);return J(res,200,{likes:g.likes.length,liked:i<0})}
+        if(ep==='lib/report'){if(!g.rep.includes(me)&&g.owner!==me){g.rep.push(me);dirtyLib.add(g.id)}return J(res,200,{ok:true})}
+        if(ep==='lib/delete'){if(g.owner!==me)return J(res,403,{error:'Нет доступа.'});delete LIB[g.id];dirtyLib.delete(g.id);await store.del(g.id,'lib');return J(res,200,{ok:true})}
+        return J(res,404,{error:'Не найдено'})}
       if(ep.startsWith('co/')){
         const code=String(b.code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
         if(ep==='co/create'){let id;do{id=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[crypto.randomInt(0,32)]).join('')}while(await coGet(id));
@@ -134,6 +164,6 @@ http.createServer((req,res)=>{
   const f=path.join(PUB,p);
   if(!f.startsWith(PUB)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end('404')}
   res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache'});fs.createReadStream(f).pipe(res);
-}).listen(PORT,()=>{console.log('Сервер запущен: http://localhost:'+PORT);
+}).listen(PORT,()=>{console.log('Сервер запущен: http://localhost:'+PORT);libInit();
   if(SA)token().then(()=>console.log('✅ Firebase Firestore подключён, проект: '+SA.project_id)).catch(e=>console.error('❌ Firebase не подключился:',e.message));
   else console.log('⚠️ Ключ Firebase не задан — аккаунты хранятся в локальном файле users.json (на Render он стирается!)')});
