@@ -23,13 +23,13 @@ const sv=()=>{try{fs.writeFileSync(DB,JSON.stringify(U));fs.writeFileSync(DBC,JS
 const store=SA?{
   async get(em,col){const r=await fetch(docUrl(em,col),{headers:{Authorization:'Bearer '+await token()}});if(r.status===404)return null;
     if(!r.ok)throw new Error('Firestore get '+r.status+' '+await r.text());return JSON.parse((await r.json()).fields.json.stringValue)},
-  async list(col){const out=[];let tok='';do{const r=await fetch(`${FS}/v1/projects/${SA.project_id}/databases/(default)/documents/${colName(col)}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`,{headers:{Authorization:'Bearer '+await token()}});if(!r.ok)throw new Error('Firestore list '+r.status);const j=await r.json();(j.documents||[]).forEach(d=>{try{out.push(JSON.parse(d.fields.json.stringValue))}catch(e){}});tok=j.nextPageToken||''}while(tok);return out},
+  async list(col){const out=[];let tok='';do{const r=await fetch(`${FS}/v1/projects/${SA.project_id}/databases/(default)/documents/${colName(col)}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`,{headers:{Authorization:'Bearer '+await token()}});if(!r.ok)throw new Error('Firestore list '+r.status);const j=await r.json();(j.documents||[]).forEach(d=>{try{const o=JSON.parse(d.fields.json.stringValue);if(col==='users'&&d.fields.email)o.__e=d.fields.email.stringValue;out.push(o)}catch(e){}});tok=j.nextPageToken||''}while(tok);return out},
   async del(em,col){const r=await fetch(docUrl(em,col),{method:'DELETE',headers:{Authorization:'Bearer '+await token()}});if(!r.ok&&r.status!==404)throw new Error('Firestore del '+r.status)},
   async put(em,u,col){const r=await fetch(docUrl(em,col),{method:'PATCH',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},
     body:JSON.stringify({fields:{email:{stringValue:em},json:{stringValue:JSON.stringify(u)}}})});
     if(!r.ok)throw new Error('Firestore put '+r.status+' '+await r.text())}
 }:(()=>{try{U=JSON.parse(fs.readFileSync(DB,'utf8'))}catch(e){}
-  return {async list(col){return Object.values(LL)},async get(em,col){return (col==='co'?C:col==='lib'?LL:U)[em]||null},async put(em,u,col){(col==='co'?C:col==='lib'?LL:U)[em]=u;sv()},async del(em,col){delete (col==='co'?C:col==='lib'?LL:U)[em];sv()}}})();
+  return {async list(col){return col==='users'?Object.keys(U).map(e=>Object.assign({},U[e],{__e:e})):Object.values(LL)},async get(em,col){return (col==='co'?C:col==='lib'?LL:U)[em]||null},async put(em,u,col){(col==='co'?C:col==='lib'?LL:U)[em]=u;sv()},async del(em,col){delete (col==='co'?C:col==='lib'?LL:U)[em];sv()}}})();
 /* ---------- Версия сборки (для автообновления в приложениях) ---------- */
 const VER=(()=>{const h=crypto.createHash('sha256');const walk=d=>fs.readdirSync(d).sort().forEach(f=>{const p=path.join(d,f);fs.statSync(p).isDirectory()?walk(p):h.update(f).update(fs.readFileSync(p))});try{walk(PUB)}catch(e){}return h.digest('hex')})();
 /* ---------- Безопасность ---------- */
@@ -66,6 +66,19 @@ function ap(st,p){for(const k in p){if(!PK.has(k))continue;const v=p[k];
   else if(k[0]==='+'){const q=k.slice(1);st[q]=(+st[q]||0)+(+v||0)}
   else if(k[0]==='~'){const q=k.slice(1);st[q]=Object.assign(st[q]||{},v)}
   else st[k]=v}}
+/* ---------- Разработчик (админ) ---------- */
+const ADMINS=(E.ADMIN_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),ALERT=+E.REPORT_ALERT||3;
+const eh=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function sendMail(to,subject,html){try{
+  if(E.BREVO_API_KEY){const r=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':E.BREVO_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({sender:{name:'Tech Tycoon',email:E.SENDER_EMAIL},to:[{email:to}],subject,htmlContent:html})});if(!r.ok)console.error('brevo',r.status,await r.text());return r.ok}
+  if(E.RESEND_API_KEY){const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+E.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:E.MAIL_FROM||'Tech Tycoon <onboarding@resend.dev>',to:[to],subject,html})});if(!r.ok)console.error('resend',r.status,await r.text());return r.ok}
+  console.log('[DEV mail] кому:',to,'| тема:',subject);return true}catch(e){console.error(e);return false}}
+const fdate=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()};
+const banMsg=u=>'Аккаунт заблокирован.'+(u.ban&&u.ban.reason?' Причина: '+u.ban.reason:'');
+const frzMsg=u=>{const f=u&&u.frz;if(!f)return null;if(f.until&&f.until<Date.now())return null;return 'Аккаунт заморожен'+(f.until?' до '+fdate(f.until):'')+'.'+(f.reason?' Причина: '+f.reason+'.':'')+' Публикации, лайки и совместная игра недоступны.'};
+let UIDX=null,UIDXT=0;
+async function userIndex(){if(UIDX&&Date.now()-UIDXT<60000)return UIDX;const a=await store.list('users');UIDX=a.filter(x=>x.__e);UIDXT=Date.now();return UIDX}
+const notifyAdmins=(subject,html)=>ADMINS.forEach(a=>sendMail(a,subject,html));
 /* ---------- Библиотека игр ---------- */
 const LIB={},dirtyLib=new Set(),lastPub={};let libLoaded=false;
 async function libInit(){if(libLoaded)return;try{(await store.list('lib')).forEach(x=>{if(x&&x.id)LIB[x.id]=x})}catch(e){console.error('library load',e.message)}libLoaded=true}
@@ -93,17 +106,19 @@ http.createServer((req,res)=>{
         if(nick.length<2||nick.length>20)return J(res,400,{error:'Ник должен быть от 2 до 20 символов.'});
         if(pw.length<6||pw.length>100)return J(res,400,{error:'Пароль должен быть не короче 6 символов.'});
         const ex=await store.get(email);if(ex&&ex.ok)return J(res,409,{error:'Эта почта уже зарегистрирована. Нажмите «У меня есть аккаунт».'});
-        const salt=crypto.randomBytes(8).toString('hex'),u={nick,salt,pw:hpw(pw,salt),ok:false,data:null,last:ex?ex.last:0};
+        const salt=crypto.randomBytes(8).toString('hex'),u={nick,salt,pw:hpw(pw,salt),ok:false,data:null,last:ex?ex.last:0,created:ex&&ex.created?ex.created:Date.now()};
         const err=await sendCode(u,email);return err?J(res,429,{error:err}):J(res,200,{ok:true});
       }
       if(ep==='login'){
         const u=await store.get(email);
         if(!u||!u.ok||u.pw!==hpw(pw,u.salt))return J(res,401,{error:'Неверная почта или пароль.'});
+        if(u.ban)return J(res,403,{error:banMsg(u),banned:1});
         const err=await sendCode(u,email);return err?J(res,429,{error:err}):J(res,200,{ok:true});
       }
       if(ep==='resend'){const u=await store.get(email);if(!u)return J(res,404,{error:'Аккаунт не найден.'});const err=await sendCode(u,email);return err?J(res,429,{error:err}):J(res,200,{ok:true})}
       if(ep==='verify'){
         const u=await store.get(email),code=String(b.code||'').trim();
+        if(u&&u.ban)return J(res,403,{error:banMsg(u),banned:1});
         if(!u||!u.code)return J(res,400,{error:'Сначала запросите код.'});
         if(Date.now()>u.exp)return J(res,400,{error:'Код истёк. Нажмите «Отправить снова».'});
         if(u.tries>=5)return J(res,429,{error:'Слишком много попыток. Запросите новый код.'});
@@ -112,13 +127,37 @@ http.createServer((req,res)=>{
       }
       if(!auth)return J(res,401,{error:'Нужно войти.'});
       const u=await store.get(auth);if(!u)return J(res,401,{error:'Нужно войти.'});
-      if(ep==='me')return J(res,200,{email:auth,nick:u.nick});
+      if(u.ban)return J(res,403,{error:banMsg(u),banned:1});
+      const fz=frzMsg(u);if(fz&&/^(lib\/(publish|like|report)|co\/(create|join|sync|say))$/.test(ep))return J(res,403,{error:fz,frozen:1});
+      if(ep==='me')return J(res,200,{email:auth,nick:u.nick,admin:ADMINS.includes(auth),frozen:frzMsg(u)});
       if(ep==='delete'){if(u.pw!==hpw(pw,u.salt))return J(res,401,{error:'Неверный пароль.'});await libInit();const mh=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);for(const k of Object.keys(LIB))if(LIB[k].owner===mh){delete LIB[k];dirtyLib.delete(k);await store.del(k,'lib')}await store.del(auth);return J(res,200,{ok:true})}
+      if(ep.startsWith('usr/')){
+        if(!ADMINS.includes(auth))return J(res,403,{error:'Нет доступа.'});await libInit();
+        const hs=e=>crypto.createHash('sha256').update(e).digest('hex').slice(0,12),row=(e,x)=>({email:e,nick:x.nick,ok:!!x.ok,created:x.created||0,games:Object.values(LIB).filter(g=>g.owner===hs(e)).length,ban:x.ban||null,frz:frzMsg(x)?x.frz:null});
+        if(ep==='usr/list'){let a=(await userIndex()).map(x=>row(x.__e,x));const q=String(b.q||'').trim().toLowerCase().slice(0,60);if(q)a=a.filter(x=>(x.email+' '+x.nick).toLowerCase().includes(q));
+          if(b.filter==='frz')a=a.filter(x=>x.frz);else if(b.filter==='ban')a=a.filter(x=>x.ban);a.sort((x,y)=>y.created-x.created);return J(res,200,{items:a.slice(0,50),total:a.length})}
+        const te=String(b.target||'').trim().toLowerCase(),tu=await store.get(te);if(!tu)return J(res,404,{error:'Аккаунт не найден.'});
+        if(ADMINS.includes(te))return J(res,400,{error:'Нельзя применить к администратору.'});
+        const why=String(b.reason||'').trim().slice(0,100);
+        if(ep==='usr/ban'){tu.ban={reason:why,ts:Date.now()};Object.values(LIB).forEach(g=>{if(g.owner===hs(te)){g.b=1;dirtyLib.add(g.id)}})}
+        else if(ep==='usr/unban'){delete tu.ban;Object.values(LIB).forEach(g=>{if(g.owner===hs(te)&&g.b){g.b=0;dirtyLib.add(g.id)}})}
+        else if(ep==='usr/freeze'){const d=Math.max(0,Math.min(3650,+b.days||0));tu.frz={until:d?Date.now()+d*864e5:0,reason:why,ts:Date.now()}}
+        else if(ep==='usr/unfreeze'){delete tu.frz}
+        else return J(res,404,{error:'Не найдено'});
+        await store.put(te,tu);UIDX=null;return J(res,200,{ok:true,user:row(te,tu)})}
       if(ep.startsWith('lib/')){
         await libInit();const me=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);
         const pub=g=>({id:g.id,title:g.title,desc:g.desc,author:g.author,genre:g.genre,score:g.score,likes:g.likes.length,liked:g.likes.includes(me),n:g.obj.length,mine:g.owner===me,created:g.created});
-        const g=LIB[String(b.id||'')];
-        if(ep==='lib/list'){let a=Object.values(LIB).filter(x=>x.rep.length<5);const q=String(b.q||'').trim().toLowerCase().slice(0,40);if(q)a=a.filter(x=>(x.title+' '+x.author).toLowerCase().includes(q));
+        const isAdm=ADMINS.includes(auth),g=LIB[String(b.id||'')];
+        if(ep.startsWith('lib/a')){if(!isAdm)return J(res,403,{error:'Нет доступа.'});
+          const row=x=>({id:x.id,title:x.title,desc:x.desc,author:x.author,email:x.oe||'',genre:x.genre,score:x.score,n:x.obj.length,reps:x.rep.length,hidden:x.rep.length>=5||!!x.h||!!x.b,likes:x.likes.length,created:x.created});
+          if(ep==='lib/admin'){let a=Object.values(LIB);const f=b.filter;if(f==='rep')a=a.filter(x=>x.rep.length>0).sort((x,y)=>y.rep.length-x.rep.length);else{if(f==='hid')a=a.filter(x=>x.rep.length>=5||x.h||x.b);a.sort((x,y)=>y.created-x.created)}return J(res,200,{items:a.slice(0,100).map(row)})}
+          if(!g)return J(res,404,{error:'Игра не найдена.'});
+          if(ep==='lib/adel'){delete LIB[g.id];dirtyLib.delete(g.id);await store.del(g.id,'lib');return J(res,200,{ok:true})}
+          if(ep==='lib/areset'){g.rep=[];g.h=0;dirtyLib.add(g.id);return J(res,200,{ok:true})}
+          if(ep==='lib/ahide'){g.h=g.h?0:1;dirtyLib.add(g.id);return J(res,200,{ok:true,hidden:!!g.h})}
+          return J(res,404,{error:'Не найдено'})}
+        if(ep==='lib/list'){let a=Object.values(LIB).filter(x=>x.rep.length<5&&!x.h&&!x.b);const q=String(b.q||'').trim().toLowerCase().slice(0,40);if(q)a=a.filter(x=>(x.title+' '+x.author).toLowerCase().includes(q));
           const now=Date.now();a.sort(b.sort==='new'?(x,y)=>y.created-x.created:b.sort==='top'?(x,y)=>y.likes.length-x.likes.length||y.created-x.created:(x,y)=>hot(y,now)-hot(x,now));
           const pg=Math.max(0,Math.min(500,+b.page||0)),PS=20;return J(res,200,{items:a.slice(pg*PS,pg*PS+PS).map(pub),more:a.length>pg*PS+PS})}
         if(ep==='lib/publish'){const title=String(b.title||'').trim().slice(0,40),desc=String(b.desc||'').trim().slice(0,200),it=b.item||{};
@@ -126,12 +165,12 @@ http.createServer((req,res)=>{
           if(Date.now()-(lastPub[me]||0)<30000)return J(res,429,{error:'Подождите немного перед следующей публикацией.'});
           if(Object.values(LIB).filter(x=>x.owner===me).length>=10)return J(res,409,{error:'Можно опубликовать не больше 10 игр. Удалите одну из старых.'});
           lastPub[me]=Date.now();const id=crypto.randomBytes(6).toString('hex');
-          const item={id,owner:me,author:u.nick,title,desc,genre:String(it.genre||'').slice(0,20),score:num(it.score,0,10,5),obj:cleanObj(it.obj),env:cleanEnv(it.env),likes:[],rep:[],created:Date.now()};
-          LIB[id]=item;await store.put(id,item,'lib');return J(res,200,{id})}
-        if(!g||(g.rep.length>=5&&g.owner!==me))return J(res,404,{error:'Игра не найдена.'});
+          const item={id,owner:me,oe:auth,author:u.nick,title,desc,genre:String(it.genre||'').slice(0,20),score:num(it.score,0,10,5),obj:cleanObj(it.obj),env:cleanEnv(it.env),likes:[],rep:[],created:Date.now()};
+          LIB[id]=item;await store.put(id,item,'lib');if(E.ADMIN_NOTIFY_PUBLISH)notifyAdmins('Новая игра в библиотеке: '+title,'<p>Автор: <b>'+eh(u.nick)+'</b> ('+eh(auth)+')</p><p>Название: <b>'+eh(title)+'</b></p><p>'+eh(desc)+'</p><p>Объектов в 3D-мире: '+item.obj.length+'</p>');return J(res,200,{id})}
+        if(!g||((g.rep.length>=5||g.h||g.b)&&g.owner!==me&&!isAdm))return J(res,404,{error:'Игра не найдена.'});
         if(ep==='lib/get')return J(res,200,{obj:g.obj,env:g.env,title:g.title});
         if(ep==='lib/like'){const i=g.likes.indexOf(me);if(i<0)g.likes.push(me);else g.likes.splice(i,1);dirtyLib.add(g.id);return J(res,200,{likes:g.likes.length,liked:i<0})}
-        if(ep==='lib/report'){if(!g.rep.includes(me)&&g.owner!==me){g.rep.push(me);dirtyLib.add(g.id)}return J(res,200,{ok:true})}
+        if(ep==='lib/report'){if(!g.rep.includes(me)&&g.owner!==me){g.rep.push(me);dirtyLib.add(g.id);const n=g.rep.length;if(n===ALERT||n===5)notifyAdmins('Жалобы на игру «'+g.title+'»: '+n,'<p>На игру <b>'+eh(g.title)+'</b> (автор: '+eh(g.author)+(g.oe?', '+eh(g.oe):'')+') уже пожаловались <b>'+n+'</b> '+(n===1?'игрок':'игроков')+'.</p>'+(n>=5?'<p>Игра скрыта из общего списка.</p>':'')+'<p>Откройте в игре вкладку «Админ», чтобы посмотреть и удалить её.</p>')}return J(res,200,{ok:true})}
         if(ep==='lib/delete'){if(g.owner!==me)return J(res,403,{error:'Нет доступа.'});delete LIB[g.id];dirtyLib.delete(g.id);await store.del(g.id,'lib');return J(res,200,{ok:true})}
         return J(res,404,{error:'Не найдено'})}
       if(ep.startsWith('co/')){
@@ -155,7 +194,7 @@ http.createServer((req,res)=>{
           const out={ver:co.ver,members,msgs:co.msgs.slice(-15)};if(ch||b.ver!==co.ver)out.state=co.state;return J(res,200,out)}
         return J(res,404,{error:'Не найдено'})}
       if(ep==='save'){u.data=b.data||null;await store.put(auth,u);return J(res,200,{ok:true})}
-      if(ep==='load')return J(res,200,{data:u.data||null});
+      if(ep==='load')return J(res,200,{data:u.data||null,admin:ADMINS.includes(auth),frozen:frzMsg(u)});
       J(res,404,{error:'Не найдено'});
     }catch(e){console.error(e);J(res,500,{error:'Ошибка сервера'})}});
     return;
