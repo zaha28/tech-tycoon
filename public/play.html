@@ -289,7 +289,7 @@ if(tab==='adm'){h+=admShell();setTimeout(admLoad,0)}
 if(tab==='lib'){h+=libShell();setTimeout(function(){libLoad(true)},0)}
 if(tab==='pc'){h+='<h3> Мои компьютеры</h3>';var npc=0;S.prods.forEach(function(p,i){if(p.type==='pc'){npc++;h+='<div class="row"><span>'+esc(p.name)+' <small>'+p.score.toFixed(1)+'/10</small></span><button data-a="pcon" data-i="'+i+'"> Включить</button></div>'}});if(!npc)h+='<small>Выпустите ПК или ноутбук — тогда сможете запускать на нём игры и искать информацию.</small>'}
 if(tab==='help')h+='<h3> Помощь и вопросы</h3>'+HELP.map(function(q){return '<details style="margin:7px 0"><summary><b>'+q[0]+'</b></summary><div style="margin-top:4px;opacity:.9">'+q[1]+'</div></details>'}).join('');
-if(tab==='co')h+='<h3> Компания</h3><h4 style="margin:4px 0">Настройки</h4>Язык интерфейса<select id="set_lang">'+(window.__langOpts?window.__langOpts():'')+'</select>Название<input id="e_n" maxlength="20" value="'+esc(S.name)+'">Слоган<input id="e_s" maxlength="40" value="'+esc(S.slogan)+'">Фирменный цвет<input id="e_c" type="color" value="'+S.color+'" style="height:34px"><button data-a="savecomp"> Сохранить</button><br><br>Чит-код<input id="e_cc" placeholder="введите код" autocomplete="off" autocapitalize="off"><button data-a="cheat">Применить</button><br><br><button data-a="reset"> Новая игра (удалить сохранение)</button> <button data-a="install">Установить приложение</button> <small style="opacity:.6">Версия: '+(window.__ver||'-')+'</small> <button data-a="logout"> Выйти</button> <button data-a="delacc" style="background:#7a2a2a"> Удалить аккаунт</button>';
+if(tab==='co')h+='<h3> Компания</h3><h4 style="margin:4px 0">Настройки</h4>Язык интерфейса<select id="set_lang">'+(window.__langOpts?window.__langOpts():'')+'</select>Название<input id="e_n" maxlength="20" value="'+esc(S.name)+'">Слоган<input id="e_s" maxlength="40" value="'+esc(S.slogan)+'">Фирменный цвет<input id="e_c" type="color" value="'+S.color+'" style="height:34px"><button data-a="savecomp"> Сохранить</button><br><br>Чит-код<input id="e_cc" placeholder="введите код" autocomplete="off" autocapitalize="off"><button data-a="cheat">Применить</button><br><br><button data-a="reset"> Новая игра (удалить сохранение)</button> '+(/TechTycoonDesktop/.test(navigator.userAgent)?'':'<button data-a="install">Установить приложение</button> <button data-a="pcdl">Скачать для ПК</button>')+' <small style="opacity:.6">Версия: '+(window.__ver||'-')+'</small> <button data-a="logout"> Выйти</button> <button data-a="delacc" style="background:#7a2a2a"> Удалить аккаунт</button>';
 $('pc').innerHTML=h}
 function fields(k){return CFG[k].f.map(function(f){if(f==='OS'){var o=[['Базовая ОС',0,4]];S.prods.forEach(function(p){if(p.type==='os')o.push([dn(p),0,p.score])});return ['Предустановленная ОС',o]}
 if(f==='PLAT'){var o2=[['ПК',0,5]];S.prods.forEach(function(p,pi){if(p.type==='os'||p.type==='phone'||p.type==='console')o2.push(['на '+dn(p),0,p.score,pi])});return ['Платформа',o2]}return f})}
@@ -335,7 +335,7 @@ else if(a==='logout'){try{localStorage.removeItem('tt3d_tok')}catch(er){}locatio
 else if(a==='delacc')delAcc();
 else if(a==='pcon')openPC(+t.dataset.i);
 else if(a==='coop')coMenu();else if(a==='mpsay')mpSay();else if(a==='mpleave')mpLeave();
-else if(a==='install')installApp();
+else if(a==='install')installApp();else if(a==='pcdl')pcDownload();
 else if(a==='x')modal('');
 else if(a==='new')newForm(t.dataset.k);
 else if(a==='start')startProj(t.dataset.k,t.dataset.u);
@@ -558,11 +558,153 @@ wbtn.id='wbtn';wbtn.onclick=function(){walkSet(!WK.on)};
 hint.onclick=function(){if(nearI)nearI.f()};
 window.addEventListener('keydown',function(e){if(e.code==='KeyE'&&WK.on&&nearI&&$('modal').style.display!=='flex'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))nearI.f()});
 function walkTick(){if(!WK.on)return;var b=null,bd=1e9;INT.forEach(function(o){var d=Math.hypot(WK.x-o.x,WK.z-o.z);if(d<o.r&&d<bd){bd=d;b=o}});nearI=b;hint.style.display=(b&&$('modal').style.display!=='flex')?'block':'none';if(b)hint.textContent=b.t+' [E]'}
-/* ---- компьютеры: игры и поиск ---- */
+/* ---- компьютеры: рабочий стол, загрузка, терминал, безопасность ---- */
 var pcT=null;
 function pcStop(){if(pcT){cancelAnimationFrame(pcT);pcT=null}}
-function openPC(i){var pc=S.prods[i];if(!pc)return;modal('<div style="display:flex;justify-content:space-between;align-items:center"><b> '+esc(dn(pc))+'</b><button data-a="x" id="pc_x">×</button></div><div style="display:flex;gap:8px;margin:10px 0"><button id="ap_g"> Игры</button><button id="ap_s"> Поиск</button></div><div id="pcw" style="min-height:300px"></div>');
-$('pc_x').addEventListener('click',pcStop);$('ap_g').onclick=function(){pcGames(pc)};$('ap_s').onclick=function(){pcSearch(pc)};pcGames(pc)}
+var BOOTS=['Классика','Терминал','Минимал'],
+WALLS=[['Синий','linear-gradient(135deg,#14264d,#0a0d20)'],['Закат','linear-gradient(135deg,#5b2a6e,#9c3f33)'],['Лес','linear-gradient(135deg,#0f3d2e,#071a14)'],['Графит','linear-gradient(135deg,#2a2f3a,#0d1117)'],['Океан','linear-gradient(135deg,#0b5f7a,#07162b)']],
+APPS=[['g','','Игры'],['s','','Поиск'],['t','','Терминал'],['v','','Безопасность'],['m','','Диспетчер'],['e','','Редактор'],['o','','Моя ОС'],['c','','Настройки']],
+VK=[['SQL-инъекция в форме входа',['Параметризованные запросы','Спрятать форму входа','Увеличить размер шрифта']],
+['XSS в комментариях пользователей',['Экранировать пользовательский ввод','Запретить все буквы','Отключить комментарии навсегда и забыть']],
+['Слабые пароли у сотрудников',['Менеджер паролей и двухфакторный вход','Писать пароль на стикере','Один пароль для всего']],
+['Устаревшая библиотека с известной дырой',['Обновить зависимость','Ничего не трогать','Переименовать файл']],
+['Открытый порт базы данных',['Закрыть порт файрволом','Оставить, никто не заметит','Повесить на порт табличку']],
+['Переполнение буфера в парсере',['Проверять длину входных данных','Убрать все проверки','Увеличить громкость']],
+['Ключи доступа в публичном репозитории',['Отозвать ключи и выпустить новые','Удалить репозиторий и забыть','Поменять цвет логотипа']]];
+function pcx(){var X=S.pcx;if(!X)X=S.pcx={boot:0,txt:'',col:'',wall:0,show:1,vul:[],fixed:0,scan:-9,id:1};if(!X.vul)X.vul=[];if(!X.v2){X.v2=1;if(X.boot===2)X.boot=0;else if(X.boot===3)X.boot=2}if(!X.os)X.os='def';return X}
+function pcRep(m){return (S.res&&S.res.sec)?m*1.5:m}
+function openPC(i){var pc=S.prods[i];if(!pc)return;var X=pcx();
+modal('<div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(dn(pc))+'</b><button data-a="x" id="pc_x">×</button></div><div id="pcbar" style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"></div><div id="pcw" style="min-height:300px;border-radius:10px;padding:10px;overflow:hidden"></div>');
+$('pc_x').addEventListener('click',pcStop);
+if(X.show)bootRun(pc,function(){pcDesk(pc)});else pcDesk(pc)}
+function bootRun(pc,done){pcStop();var X=pcx(),col=X.col||S.color||'#4aa3ff',OSx=osCur(),txt=esc(X.txt||OSx.n),st=X.boot|0,dur=Math.max(1200,3600-pc.score*200),w=$('pcw'),bar=$('pcbar');
+if(bar)bar.style.display='none';w.style.background='#05060d';
+var lines=osBoot(pc,OSx),h='';
+if(st===1)h='<pre id="bl" style="margin:0;color:'+col+';font:13px/1.6 monospace;text-align:left;white-space:pre-wrap"></pre>';
+else if(st===2)h='<div style="display:flex;gap:10px"><i style="width:12px;height:12px;border-radius:50%;background:'+col+';animation:ttp 1s infinite"></i><i style="width:12px;height:12px;border-radius:50%;background:'+col+';animation:ttp 1s .2s infinite"></i><i style="width:12px;height:12px;border-radius:50%;background:'+col+';animation:ttp 1s .4s infinite"></i></div>';
+else h='<div style="font-size:34px;letter-spacing:.2em;font-weight:300;color:#fff">'+txt+'</div><div style="width:60%;height:4px;background:#ffffff22;border-radius:3px;margin-top:22px;overflow:hidden"><div id="bb" style="height:100%;width:0;background:'+col+'"></div></div>';
+w.innerHTML='<style>@keyframes ttp{0%,100%{opacity:.25}50%{opacity:1}}</style><div id="bt" style="min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-align:center">'+h+'<small style="opacity:.4;margin-top:26px">Нажмите, чтобы пропустить</small></div>';
+var t0=performance.now(),fin=false;function end(){if(fin)return;fin=true;pcStop();w.style.background='';if(bar)bar.style.display='flex';sfx('click');done()}
+$('bt').onclick=end;
+function f(now){if(!$('bt')){pcT=null;return}var p=Math.min(1,(now-t0)/dur);if($('bb'))$('bb').style.width=(p*100)+'%';if($('bl'))$('bl').innerHTML=lines.slice(0,Math.ceil(p*lines.length)).join('\n');if(p>=1){setTimeout(end,250);pcT=null;return}pcT=requestAnimationFrame(f)}
+pcT=requestAnimationFrame(f)}
+function pcDesk(pc){pcStop();var X=pcx(),bar=$('pcbar');$('pcw').style.background=(WALLS[X.wall]||WALLS[0])[1];
+bar.innerHTML='<button data-k="h">Главная</button>'+APPS.map(function(a){return '<button data-k="'+a[0]+'">'+a[1]+' '+a[2]+'</button>'}).join('');
+[].forEach.call(bar.querySelectorAll('[data-k]'),function(b){b.onclick=function(){pcApp(b.dataset.k,pc)}});pcApp('h',pc)}
+function pcApp(k,pc){pcStop();var w=$('pcw');
+if(k==='h'){var vo=pcx().vul.length;w.innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;padding:10px 0">'+APPS.map(function(a){return '<div data-k="'+a[0]+'" style="cursor:pointer;padding:12px 4px;border-radius:10px;background:#0d1117aa"><div style="font-size:15px;padding:10px 0">'+a[2]+(a[0]==='v'&&vo?' ('+vo+')':'')+'</div>'}).join('')+'</div><small style="opacity:.7">Неделя '+S.week+' · '+esc(S.name)+'</small>';
+[].forEach.call(w.querySelectorAll('[data-k]'),function(b){b.onclick=function(){pcApp(b.dataset.k,pc)}});return}
+if(k==='g')pcGames(pc);else if(k==='s')pcSearch(pc);else if(k==='t')pcTerm(pc);else if(k==='v')pcSec(pc);else if(k==='m')pcMon(pc);else if(k==='e')pcEdit(pc);else if(k==='o')pcOS(pc);else if(k==='c')pcSet(pc)}
+var TPL={'Привет, мир (JavaScript)':['hello.js',"console.log('Привет, мир!');"],
+'Загрузчик ОС':['boot.js',"// Загрузчик: всё, что выведено через console.log, появится на экране загрузки\nconsole.log('Загрузчик v1.0');\nconsole.log('Проверка оборудования... OK');\nconsole.log('Передача управления ядру');"],
+'Ядро ОС':['kernel.js',"// Ядро: список процессов\nvar procs=['init','scheduler','network','ui'];\nprocs.forEach(function(p,i){console.log('Процесс '+i+': '+p+' запущен')});\nconsole.log('Ядро загружено');"],
+'Оболочка ОС':['shell.js',"// Оболочка: приветствие, которое увидите в терминале\nconsole.log('Добро пожаловать!');\nconsole.log('Введите help, чтобы увидеть команды');"],
+'Hello World (Java)':['Main.java',"public class Main {\n  public static void main(String[] args) {\n    System.out.println(\"Привет, мир!\");\n  }\n}"]};
+function osList(){var X=pcx(),a=[{k:'def',n:'Tech OS 1.0',lines:null}];
+S.prods.forEach(function(p,i){if(p.type==='os')a.push({k:'r'+i,n:dn(p),lines:null})});
+(X.oss||[]).forEach(function(o){if(o.built)a.push({k:'u'+o.id,n:o.name+' '+o.ver,lines:o.built.lines,own:o})});return a}
+function osCur(){var l=osList(),k=pcx().os||'def';return l.filter(function(x){return x.k===k})[0]||l[0]}
+function osBoot(pc,o){var a=['ZZ BIOS v1.0','Проверка памяти... OK','Процессор: '+dn(pc)];
+if(o.lines)a=a.concat(o.lines);else a=a.concat(['Загрузка '+o.n+'...','Запуск служб...','Подключение к сети...']);a.push(o.n+' готова');return a.map(esc)}
+/* запуск JavaScript в изолированном потоке (Worker): без доступа к странице и сети, лимит 3 секунды */
+function runJS(code,cb){var src="self.fetch=self.XMLHttpRequest=self.WebSocket=self.importScripts=self.EventSource=undefined;var __p=self.postMessage.bind(self);var __s=function(a){return Array.prototype.map.call(a,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ')};self.console={log:function(){__p({t:'l',s:__s(arguments)})},warn:function(){__p({t:'l',s:__s(arguments)})},error:function(){__p({t:'l',s:'Ошибка: '+__s(arguments)})}};self.onmessage=function(e){try{(0,eval)(e.data)}catch(er){__p({t:'e',s:String(er&&er.message||er)})}__p({t:'d'})};";
+var out=[],err='',done=false,wk,to;
+function fin(e){if(done)return;done=true;clearTimeout(to);try{wk.terminate()}catch(x){}cb(out,e||err)}
+try{wk=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})))}catch(x){cb([],'Запуск кода недоступен в этом браузере');return}
+wk.onmessage=function(e){var d=e.data;if(d.t==='l'){if(out.length<200)out.push(String(d.s).slice(0,300))}else if(d.t==='e')err=d.s;else if(d.t==='d')setTimeout(fin,150)};
+wk.onerror=function(e){err=e.message||'Ошибка';fin()};
+to=setTimeout(function(){fin('Превышено время выполнения (3 с): возможно, бесконечный цикл')},3000);
+wk.postMessage(String(code))}
+function pcEdit(pc){var X=pcx(),w=$('pcw'),tm=null;if(!X.files)X.files=[];if(!X.fid)X.fid=1;
+function ext(n){var m=/\.([a-z0-9]+)$/i.exec(n||'');return m?m[1].toLowerCase():''}
+function langOf(n){return {js:'JavaScript',java:'Java',py:'Python'}[ext(n)]||'Текст'}
+function mk(n,c){var f={id:X.fid++,name:n,code:c};X.files.push(f);return f}
+if(!X.files.length){var t0=TPL['Привет, мир (JavaScript)'];mk(t0[0],t0[1]);X.fcur=X.files[0].id}
+function cf(){return X.files.filter(function(f){return f.id===X.fcur})[0]||X.files[0]}
+X.fcur=cf().id;
+function gut(){var n=$('ed_c').value.split('\n').length,s='';for(var i=1;i<=n;i++)s+=i+'\n';$('ed_g').textContent=s}
+function draw(){var f=cf();
+w.innerHTML='<div style="background:#0d1117dd;border-radius:10px;padding:10px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="ed_f" style="width:auto">'+X.files.map(function(q){return '<option value="'+q.id+'"'+(q.id===f.id?' selected':'')+'>'+esc(q.name)+'</option>'}).join('')+'</select><small id="ed_l" style="opacity:.7">'+langOf(f.name)+'</small><button id="ed_new">+ Файл</button><button id="ed_del"></button><button id="ed_run">▶ Запустить</button><button id="ed_paste">Вставить из буфера</button></div><div id="ed_nf" style="display:none;margin:8px 0"><input id="ed_nn" maxlength="24" placeholder="Имя файла, например app.js" style="width:48%"> <select id="ed_nt" style="width:auto"><option value="">Пустой файл</option>'+Object.keys(TPL).map(function(k){return '<option>'+k+'</option>'}).join('')+'</select> <button id="ed_ok">Создать</button></div><div style="display:flex;margin-top:8px;border:1px solid #ffffff22;border-radius:6px;background:#05080c;height:210px"><pre id="ed_g" style="margin:0;padding:8px 6px;color:#6b7686;text-align:right;font:13px/1.5 monospace;overflow:hidden;user-select:none"></pre><textarea id="ed_c" maxlength="20000" wrap="off" spellcheck="false" autocapitalize="off" style="flex:1;border:0;background:transparent;color:#e6edf3;font:13px/1.5 monospace;padding:8px;resize:none;white-space:pre;overflow:auto;outline:none;height:100%;box-sizing:border-box"></textarea></div><pre id="ed_o" style="margin:8px 0 0;min-height:44px;max-height:120px;overflow:auto;background:#05080c;border-radius:6px;padding:8px;font:12px/1.5 monospace;color:#8fe39b;white-space:pre-wrap">Вставьте код от нейросети или пишите сам. Запускается JavaScript; Java и Python можно писать и хранить.</pre></div>';
+var c=$('ed_c');c.value=f.code;gut();
+c.oninput=function(){f.code=c.value;gut();clearTimeout(tm);tm=setTimeout(save,700)};
+c.onscroll=function(){$('ed_g').scrollTop=c.scrollTop};
+c.onkeydown=function(e){if(e.key==='Tab'){e.preventDefault();var s=c.selectionStart;c.value=c.value.slice(0,s)+'  '+c.value.slice(c.selectionEnd);c.selectionStart=c.selectionEnd=s+2;c.oninput()}};
+$('ed_f').onchange=function(){save();X.fcur=+$('ed_f').value;draw()};
+$('ed_new').onclick=function(){var n=$('ed_nf');n.style.display=n.style.display==='none'?'block':'none'};
+$('ed_ok').onclick=function(){if(X.files.length>=12){$('ed_o').textContent='Максимум 12 файлов';return}var t=TPL[$('ed_nt').value],nm=($('ed_nn').value.trim()||(t?t[0]:'file.js')).replace(/[^\wа-яА-Я.\-]/g,'_').slice(0,24);var q=mk(nm,t?t[1]:'');X.fcur=q.id;save();draw()};
+var sure=false;$('ed_del').onclick=function(){if(!sure){sure=true;$('ed_del').textContent='Точно?';setTimeout(function(){sure=false;var d=$('ed_del');if(d)d.textContent='Удалить'},2500);return}
+if(X.files.length<2){f.code='';draw();return}X.files=X.files.filter(function(q){return q.id!==f.id});X.fcur=X.files[0].id;save();draw()};
+$('ed_run').onclick=function(){var o=$('ed_o');if(ext(f.name)!=='js'){o.textContent='Запуск доступен только для JavaScript (.js). '+langOf(f.name)+' в браузере не выполняется: файл можно писать и хранить.';return}
+o.textContent='Выполняется...';runJS(f.code,function(out,e){var el=$('ed_o');if(el)el.textContent=(out.join('\n')||'(нет вывода)')+(e?'\nОшибка: '+e:'')})};
+$('ed_paste').onclick=function(){var o=$('ed_o');if(!navigator.clipboard||!navigator.clipboard.readText){o.textContent='Буфер недоступен: вставьте код вручную (Ctrl+V).';return}
+navigator.clipboard.readText().then(function(t){if(t){c.value=t.slice(0,20000);c.oninput();o.textContent='Код вставлен.'}}).catch(function(){o.textContent='Нет доступа к буферу: вставьте код вручную (Ctrl+V).'})}}
+draw()}
+function pcOS(pc){var X=pcx(),w=$('pcw');if(!X.oss)X.oss=[];if(!X.oid)X.oid=1;if(!X.files)X.files=[];if(!X.fid)X.fid=1;
+function jsf(){return X.files.filter(function(f){return /\.js$/i.test(f.name)})}
+function cur(){return X.oss.filter(function(o){return o.id===X.ocur})[0]||X.oss[0]}
+function fromTpl(){['Загрузчик ОС','Ядро ОС','Оболочка ОС'].forEach(function(k){var t=TPL[k];if(!X.files.some(function(f){return f.name===t[0]}))X.files.push({id:X.fid++,name:t[0],code:t[1]})});
+function fid(n){return X.files.filter(function(f){return f.name===n})[0].id}
+var o={id:X.oid++,name:'MyOS',ver:'1.0',boot:fid('boot.js'),kernel:fid('kernel.js'),shell:fid('shell.js'),built:null};X.oss.push(o);X.ocur=o.id;save()}
+function draw(msg){var o=cur(),fl=jsf();
+if(!o){w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">Моя ОС</h3><p>Соберите собственную операционную систему из трёх частей: загрузчик, ядро и оболочка. Каждая часть это код на JavaScript, который можно написать самому или вставить от нейросети в Редакторе. Готовая ОС получает название и загружается на этом компьютере.</p><button id="os_t">Создать ОС из шаблона</button></div>';$('os_t').onclick=function(){fromTpl();draw('Создана ОС из шаблона. Файлы лежат в Редакторе.')};return}
+function sel(k){return '<select id="os_'+k+'">'+fl.map(function(f){return '<option value="'+f.id+'"'+(o[k]===f.id?' selected':'')+'>'+esc(f.name)+'</option>'}).join('')+'</select>'}
+w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">Моя ОС</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><select id="os_s" style="width:auto">'+X.oss.map(function(q){return '<option value="'+q.id+'"'+(q.id===o.id?' selected':'')+'>'+esc(q.name)+'</option>'}).join('')+'</select><button id="os_n">+ Новая ОС</button></div>Название ОС<input id="os_name" maxlength="16" value="'+esc(o.name)+'">Версия<input id="os_ver" maxlength="6" value="'+esc(o.ver)+'">Загрузчик (файл .js)'+sel('boot')+'Ядро (файл .js)'+sel('kernel')+'Оболочка (файл .js)'+sel('shell')+'<div style="margin-top:8px"><button id="os_b">Собрать ОС</button> <button id="os_u">Сделать основной на этом ПК</button> <button id="os_d">Удалить</button></div><pre id="os_m" style="margin:8px 0 0;white-space:pre-wrap;font:12px/1.5 monospace;color:#8fe39b">'+esc(msg||(o.built?'Собрано на неделе '+o.built.week+'. Журнал загрузки:\n'+o.built.lines.join('\n'):'Ещё не собрана.'))+'</pre></div>';
+function rd(){o.name=($('os_name').value.trim()||'MyOS').slice(0,16);o.ver=($('os_ver').value.trim()||'1.0').slice(0,6);['boot','kernel','shell'].forEach(function(k){var e=$('os_'+k);if(e&&e.value)o[k]=+e.value})}
+$('os_s').onchange=function(){rd();X.ocur=+$('os_s').value;draw()};
+$('os_n').onclick=function(){rd();if(X.oss.length>=5){draw('Максимум 5 ОС');return}var n={id:X.oid++,name:'MyOS '+X.oid,ver:'1.0',boot:o.boot,kernel:o.kernel,shell:o.shell,built:null};X.oss.push(n);X.ocur=n.id;save();draw()};
+$('os_b').onclick=function(){rd();save();var P=[['boot','Загрузчик'],['kernel','Ядро'],['shell','Оболочка']],res={},i=0;$('os_m').textContent='Сборка...';
+(function step(){if(!$('os_m'))return;if(i>=3){o.built={lines:res.boot.slice(0,10).concat(res.kernel.slice(0,8)),shell:res.shell.slice(0,10),week:S.week};var bonus='';if(!o.rew){o.rew=1;S.fans+=30;S.rp+=1;hud();news('Собрана своя ОС: '+o.name);bonus='\nПервая сборка: +30 фанатов, +1 RP.'}save();draw('✓ ОС «'+o.name+' '+o.ver+'» собрана. Теперь её можно сделать основной.'+bonus);return}
+var f=X.files.filter(function(q){return q.id===o[P[i][0]]})[0];if(!f){draw('Не найден файл для части «'+P[i][1]+'».');return}if(!f.code.trim()){draw('Файл '+f.name+' пустой (часть «'+P[i][1]+'»).');return}
+runJS(f.code,function(out,err){if(err){draw('Сборка остановлена. Ошибка в части «'+P[i][1]+'» ('+f.name+'):\n'+err);return}res[P[i][0]]=out;i++;step()})})()};
+$('os_u').onclick=function(){rd();if(!o.built){draw('Сначала соберите ОС.');return}X.os='u'+o.id;save();draw('Теперь этот компьютер загружает «'+o.name+' '+o.ver+'». Выключите и включите ПК, чтобы увидеть.')};
+var sure=false;$('os_d').onclick=function(){if(!sure){sure=true;$('os_d').textContent='Точно?';setTimeout(function(){sure=false;var d=$('os_d');if(d)d.textContent='Удалить'},2500);return}
+if(X.os==='u'+o.id)X.os='def';X.oss=X.oss.filter(function(q){return q.id!==o.id});X.ocur=X.oss.length?X.oss[0].id:0;save();draw()};
+if(msg)w.scrollTop=0}
+draw()}
+function pcSet(pc){var X=pcx(),w=$('pcw');w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">Настройки компьютера</h3>Операционная система<select id="st_o">'+osList().map(function(o){return '<option value="'+o.k+'"'+(X.os===o.k?' selected':'')+'>'+esc(o.n)+'</option>'}).join('')+'</select>Загрузочный экран<select id="st_b">'+BOOTS.map(function(n,i){return '<option value="'+i+'"'+(X.boot===i?' selected':'')+'>'+n+'</option>'}).join('')+'</select>Надпись при загрузке (пусто = название ОС)<input id="st_t" maxlength="24" placeholder="'+esc(osCur().n)+'" value="'+esc(X.txt||'')+'">Цвет загрузки<input id="st_c" type="color" value="'+(X.col||S.color||'#4aa3ff')+'" style="height:34px">Обои<select id="st_w">'+WALLS.map(function(n,i){return '<option value="'+i+'"'+(X.wall===i?' selected':'')+'>'+n[0]+'</option>'}).join('')+'</select><label style="display:block;margin:8px 0"><input id="st_s" type="checkbox"'+(X.show?' checked':'')+'> Показывать загрузку при включении</label><button id="st_ok">Сохранить</button> <button id="st_pv">▶ Предпросмотр загрузки</button></div>';
+function rd(){X.os=$('st_o').value;X.boot=+$('st_b').value;X.txt=$('st_t').value.slice(0,24);X.col=$('st_c').value;X.wall=+$('st_w').value;X.show=$('st_s').checked?1:0}
+$('st_ok').onclick=function(){rd();save();$('pcw').style.background=(WALLS[X.wall]||WALLS[0])[1];sfx('click');$('st_ok').textContent='✓ Сохранено'};
+$('st_pv').onclick=function(){rd();bootRun(pc,function(){pcApp('c',pc)})}}
+function pcTerm(pc){var X=pcx(),w=$('pcw'),H=[],hp=0;
+w.innerHTML='<div style="background:#05080cee;border-radius:10px;padding:10px;font:13px/1.5 monospace"><div id="tl" style="height:220px;overflow:auto;white-space:pre-wrap;color:#8fe39b"></div><div style="display:flex;gap:6px;margin-top:6px"><span style="color:#8fe39b">&gt;</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;font:13px monospace"></div></div>';
+var L=$('tl');function out(s){L.textContent+=s+'\n';L.scrollTop=L.scrollHeight}
+var oc=osCur();out(oc.n+' · терминал '+dn(pc)+'. Введите help.');if(oc.own&&oc.own.built)oc.own.built.shell.forEach(function(s){out(s)});
+var C={help:function(){out('help  os  files  run ФАЙЛ.js  whoami  date  stats  ls  neofetch  scan  vulns  patch N  echo ТЕКСТ  clear')},
+whoami:function(){out(S.name+(S.slogan?' — '+S.slogan:''))},
+date:function(){out('Неделя '+S.week+', год '+(Math.floor(S.week/48)+1))},
+stats:function(){out('Деньги: '+fmt(S.money)+'\nФанаты: '+Math.round(S.fans)+'\nРепутация: '+Math.round(S.rep)+'/100\nОчки исследований: '+S.rp.toFixed(1))},
+ls:function(){out(S.prods.length?S.prods.map(function(p,j){return j+1+'. '+dn(p)+'  '+p.score.toFixed(1)+'/10'}).join('\n'):'(пусто)')},
+neofetch:function(){out(dn(pc)+'\nОС: '+osCur().n+'\nОценка: '+pc.score.toFixed(1)+'/10\nВремя загрузки: '+(Math.max(1.2,3.6-pc.score*.2)).toFixed(1)+' с\nУязвимостей открыто: '+X.vul.length+'\nИсправлено: '+(X.fixed||0))},
+scan:function(){var r=secScan();out(r.cool?'Сканер остывает: подождите ещё '+r.cool+' нед.':'Сканирование завершено. Найдено новых уязвимостей: '+r.n+'. Команда vulns покажет список.')},
+vulns:function(){out(X.vul.length?X.vul.map(function(v){return '#'+v.id+'  '+VK[v.k][0]+'  ['+['низкая','средняя','высокая'][v.s-1]+']  продукт: '+v.pn}).join('\n'):'Открытых уязвимостей нет.')},
+patch:function(a){var id=+a[0],j=X.vul.findIndex(function(v){return v.id===id});if(j<0){out('Нет такой уязвимости. Список: vulns');return}var v=X.vul[j],c=Math.round(800*v.s*ECON.infl(S.week));if(S.money<c){out('Не хватает денег: нужно '+fmt(c));sfx('err');return}S.money-=c;X.vul.splice(j,1);X.fixed=(X.fixed||0)+1;S.rep=Math.min(100,S.rep+.2*v.s);hud();save();out('Заплатка установлена за '+fmt(c)+'. Репутация немного выросла.')},
+echo:function(a){out(a.join(' '))},
+clear:function(){L.textContent=''},
+os:function(){out(osCur().n+(osCur().own?' (своя ОС)':''))},
+files:function(){out((X.files&&X.files.length)?X.files.map(function(f){return f.name}).join('\n'):'Файлов нет. Откройте Редактор.')},
+run:function(a){var f=(X.files||[]).filter(function(q){return q.name===a[0]})[0];if(!f){out('Файл не найден. Список: files');return}if(!/\.js$/i.test(f.name)){out('Запускаются только файлы .js');return}runJS(f.code,function(o,e){o.forEach(function(s){out(s)});if(e)out('Ошибка: '+e)})},
+hack:function(){out('Это игра: ломать можно только свои продукты ради защиты. Попробуйте scan.')}};
+$('ti').onkeydown=function(e){if(e.key==='ArrowUp'&&H.length){hp=Math.max(0,hp-1);$('ti').value=H[hp];e.preventDefault();return}if(e.key!=='Enter')return;var s=$('ti').value.trim();$('ti').value='';if(!s)return;H.push(s);hp=H.length;out('> '+s);var a=s.split(/\s+/),c=a.shift().toLowerCase();if(C.hasOwnProperty(c))C[c](a);else out('Команда не найдена: '+c+'. Введите help.')};
+$('ti').focus()}
+function secScan(){var X=pcx(),cool=2-(S.week-(X.scan===undefined?-9:X.scan));if(cool>0)return {cool:cool,n:0};
+X.scan=S.week;var n=0,open=X.vul.length,ps=S.prods;if(!ps.length)return {cool:0,n:0};
+var cnt=Math.floor(Math.random()*3)+(Math.random()<.35?1:0);
+for(var j=0;j<cnt&&open+n<8;j++){var p=ps[Math.floor(Math.random()*ps.length)];X.vul.push({id:X.id++,k:Math.floor(Math.random()*VK.length),s:1+Math.floor(Math.random()*3),pn:p.name});n++}
+save();return {cool:0,n:n}}
+function pcSec(pc){var X=pcx(),w=$('pcw');
+function draw(msg){var cool=2-(S.week-X.scan);w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">Центр безопасности</h3><p>Ищите дыры в своих продуктах раньше, чем это сделают другие, и закрывайте их. За каждую исправленную уязвимость: фанаты, очки исследований и репутация'+(S.res&&S.res.sec?' (бонус +50% за Кибербезопасность)':'')+'.</p><div class="row"><span>Исправлено всего: <b>'+(X.fixed||0)+'</b></span><button id="sc_go"'+(cool>0?' disabled':'')+'>Сканировать'+(cool>0?' (через '+cool+' нед.)':'')+'</button></div><div id="sc_l" style="font:12px monospace;color:#8fe39b;min-height:18px">'+(msg||'')+'</div><div id="sc_v">'+(X.vul.length?X.vul.map(function(v){return '<div class="row"><span><b>#'+v.id+' '+VK[v.k][0]+'</b><br><small>Продукт: '+esc(v.pn)+' · опасность: '+['низкая','средняя','высокая'][v.s-1]+'</small></span><button data-f="'+v.id+'">Исправить</button></div>'}).join(''):'<small>Открытых уязвимостей нет. Запустите сканирование.</small>')+'</div></div>';
+$('sc_go').onclick=function(){scanAnim()};[].forEach.call(w.querySelectorAll('[data-f]'),function(b){b.onclick=function(){fix(+b.dataset.f)}})}
+function scanAnim(){var L=['Проверка порта 443... ','Анализ форм ввода... ','Поиск устаревших библиотек... ','Проверка паролей... ','Сканирование базы данных... '],el=$('sc_l'),n=0,go=$('sc_go');go.disabled=true;
+(function step(){if(!$('sc_l'))return;if(n<L.length){el.textContent+=L[n++]+'ok\n';el.style.whiteSpace='pre';setTimeout(step,380)}else{var r=secScan();draw(r.n?'Найдено уязвимостей: '+r.n:'Новых уязвимостей не найдено. Система чиста.')}})()}
+function fix(id){var j=X.vul.findIndex(function(v){return v.id===id});if(j<0)return;var v=X.vul[j],K=VK[v.k],ord=[0,1,2],bad=0;ord.sort(function(){return Math.random()-.5});
+w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">'+K[0]+'</h3><p>Продукт: '+esc(v.pn)+'. Какое решение правильное?</p><div id="fx"></div><div id="fm" style="min-height:20px;color:#f77"></div><button id="fb">← Назад</button></div>';
+$('fx').innerHTML=ord.map(function(o){return '<button data-o="'+o+'" style="display:block;width:100%;margin:6px 0;text-align:left">'+K[1][o]+'</button>'}).join('');
+$('fb').onclick=function(){draw()};
+[].forEach.call(w.querySelectorAll('[data-o]'),function(b){b.onclick=function(){if(+b.dataset.o===0){var m=bad?.5:1,fa=Math.round(v.s*15*pcRep(1)*m),rp=+(v.s*.5*pcRep(1)*m).toFixed(1);S.fans+=fa;S.rp+=rp;S.rep=Math.min(100,S.rep+.4*v.s*m);X.vul.splice(X.vul.findIndex(function(q){return q.id===id}),1);X.fixed=(X.fixed||0)+1;hud();save();sfx('click');draw('Исправлено! +'+fa+' фанатов, +'+rp+' RP'+(bad?' (награда уменьшена из-за ошибки)':''))}else{bad=1;b.disabled=true;$('fm').textContent='Неверно, эта идея только ухудшит защиту. Награда уменьшена вдвое.';sfx('err')}}})}
+draw()}
+function pcMon(pc){var w=$('pcw'),r;try{r=ECON.preview(S)}catch(e){r=null}
+var cpu=Math.min(100,Math.round(10+(S.staff.prog+S.staff.des+S.staff.mkt)*4+S.prods.length*3));
+w.innerHTML='<div style="background:#0d1117dd;padding:12px;border-radius:10px"><h3 style="margin-top:0">Диспетчер задач</h3><div class="row"><span>Загрузка команды</span><b>'+cpu+'%</b></div><div style="height:6px;background:#ffffff22;border-radius:3px;margin:4px 0 10px"><div style="height:100%;width:'+cpu+'%;background:'+(cpu>80?'#e5534b':'#3fb950')+';border-radius:3px"></div></div>'+(r?'<div class="row"><span>Выручка за неделю</span><b>'+fmt(r.rev)+'</b></div><div class="row"><span>Зарплаты + аренда</span><b>'+fmt(r.sal+r.rent)+'</b></div><div class="row"><span>Налог</span><b>'+fmt(r.tax)+'</b></div><div class="row"><span>Чистая прибыль (прогноз)</span><b style="color:'+(r.after>=0?'#3fb950':'#e5534b')+'">'+fmt(r.after)+'</b></div>':'')+'<h4>Процессы (продукты)</h4>'+(S.prods.length?S.prods.map(function(p,j){var rv=r&&r.rows[j]?r.rows[j].rev:0;return '<div class="row"><span>'+esc(dn(p))+'</span><b>'+fmt(rv)+'/нед</b></div>'}).join(''):'<small>Нет запущенных продуктов.</small>')+'</div>'}
 function pcGames(pc){pcStop();var gs=[];S.prods.forEach(function(p,k){if(p.type==='game')gs.push([p,k])});
 $('pcw').innerHTML=gs.length?gs.map(function(x){return '<div class="row"><span> '+esc(x[0].name)+' <small>'+esc(x[0].genre||'')+'</small></span>'+(x[0].obj&&x[0].obj.length?'<button data-w="'+x[1]+'">Мир</button> ':'')+'<button data-g="'+x[1]+'">▶ Запустить</button></div>'}).join(''):'<small>У вас пока нет выпущенных игр.</small>';
 [].forEach.call($('pcw').querySelectorAll('[data-g]'),function(b){b.onclick=function(){play(+b.dataset.g,pc)}});[].forEach.call($('pcw').querySelectorAll('[data-w]'),function(b){b.onclick=function(){var g=S.prods[+b.dataset.w];openEd(null,{obj:g.obj,env:g.env})}})}
@@ -635,6 +777,10 @@ function coCreate(){modal('<h3>Новая совместная компания<
 $('c_bk').onclick=coMenu;$('c_go').onclick=function(){var st=freshS();st.name=$('c_n').value.trim()||'NovaTech';st.color=$('c_c').value;st.slogan=$('c_s').value;api('co/create',{state:st}).then(function(j){if(j.error){$('c_e').textContent=j.error;return}coStart(j.code,true)})}}
 function coJoin(){modal('<h3>Вход по коду</h3>Код компании<input id="j_c" maxlength="8" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:4px;font-size:22px"><div id="j_e" style="color:#f77;min-height:20px"></div><button id="j_go">Войти</button> <button id="j_bk">Назад</button>');
 $('j_bk').onclick=coMenu;$('j_go').onclick=function(){var c=$('j_c').value.trim().toUpperCase();api('co/join',{code:c}).then(function(j){if(j.error){$('j_e').textContent=j.error;sfx('err');return}coStart(j.code,false)})}}
+function pcDownload(){if(/TechTycoonDesktop/.test(navigator.userAgent))return;
+modal('<h3>Скачать для ПК</h3><p>Загрузка...</p>');
+api('pcurl',{}).then(function(j){var u=j&&j.url&&/^https:\/\//.test(j.url)?j.url:'';
+modal('<h3>Скачать для ПК</h3><p>Установщик для Windows (.exe). Ставит ту же игру, что и в браузере: тот же аккаунт и те же сохранения, обновления приходят сами.</p>'+(u?'<p><a href="'+esc(u)+'" target="_blank" rel="noopener" style="display:inline-block;padding:9px 18px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none">Скачать установщик</a></p><p><small>Windows может показать предупреждение о неизвестном издателе, так как установщик не подписан. Нажмите «Подробнее», затем «Выполнить в любом случае».</small></p>':'<p>Ссылка на установщик пока не настроена. Попробуйте позже.</p>')+'<button data-a="x">Закрыть</button>')}).catch(function(){modal('<h3>Скачать для ПК</h3><p>Ссылка на установщик пока не настроена. Попробуйте позже.</p><button data-a="x">Закрыть</button>')})}
 function installApp(){var st=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(st){modal('<h3>Приложение</h3><p>Игра уже запущена как приложение.</p><button data-a="x">Закрыть</button>');return}
 if(window.__ip){window.__ip.prompt();window.__ip.userChoice.then(function(){window.__ip=null});return}

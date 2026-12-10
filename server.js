@@ -126,6 +126,7 @@ http.createServer((req,res)=>{
       if(limited(ip,300))return J(res,429,{error:'Слишком много запросов. Подождите минуту.'});
       const ep=req.url.slice(5).split('?')[0];let b={};try{b=JSON.parse(body||'{}')}catch(e){}
       if(ep==='version')return J(res,200,{v:VER});
+      if(ep==='pcurl'){let u=String(process.env.PC_DOWNLOAD_URL||'');if(!u){try{u=String(JSON.parse(fs.readFileSync(path.join(PUB,'pc.json'),'utf8')).url||'')}catch(e){}}return J(res,200,{url:u})}
       const email=String(b.email||'').trim().toLowerCase(),pw=String(b.password||''),auth=tokRead((req.headers.authorization||'').slice(7));
       const okE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)&&email.length<=100;
       if(ep==='register'){

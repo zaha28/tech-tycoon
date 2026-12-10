@@ -1,5 +1,27 @@
-{"name":"tech-tycoon-3d","version":"1.0.0","description":"Tech Tycoon 3D by ZZ Studio","author":"ZZ Studio","main":"main.js",
-"scripts":{"start":"electron .","dist":"electron-builder --publish never"},
-"devDependencies":{"electron":"^31.0.0","electron-builder":"^24.13.3"},
-"build":{"appId":"com.zzstudio.techtycoon","productName":"Tech Tycoon 3D","files":["main.js","offline.html","config.json","icon.png"],"directories":{"output":"dist"},
-"win":{"target":"nsis"},"mac":{"target":"dmg","category":"public.app-category.games"},"linux":{"target":"AppImage","category":"Game"}}}
+{
+  "name": "tech-tycoon-3d",
+  "productName": "Tech Tycoon 3D",
+  "version": "1.0.0",
+  "description": "Tech Tycoon 3D - ZZ Studio",
+  "author": "ZZ Studio",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win --publish never" },
+  "devDependencies": { "electron": "31.7.7", "electron-builder": "24.13.3" },
+  "build": {
+    "appId": "com.zzstudio.techtycoon",
+    "productName": "Tech Tycoon 3D",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "offline.html", "setup.html", "config.json", "icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "icon.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tech Tycoon 3D",
+      "language": "1049",
+      "artifactName": "Tech-Tycoon-3D-Setup.${ext}"
+    }
+  }
+}

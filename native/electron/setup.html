@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Tech Tycoon 3D</title>
+<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;color:#e6edf3;font-family:Segoe UI,Arial,sans-serif;text-align:center}
+h1{font-weight:300;letter-spacing:.05em}input{width:320px;padding:10px;border-radius:6px;border:1px solid #ffffff33;background:#161b22;color:#e6edf3}
+button{padding:10px 22px;border:0;border-radius:6px;background:#2563eb;color:#fff;margin-left:6px;cursor:pointer}p{opacity:.7}#e{color:#f77;min-height:20px}</style></head><body><div>
+<h1>Tech Tycoon 3D</h1><p>Введите адрес игры (один раз), например https://ваша-игра.onrender.com</p>
+<input id="u" placeholder="https://..."><button id="b">Продолжить</button><div id="e"></div></div>
+<script>document.getElementById('b').onclick=function(){window.ttSetup.save(document.getElementById('u').value).then(function(ok){if(!ok)document.getElementById('e').textContent='Адрес должен начинаться с https://'})}</script></body></html>
