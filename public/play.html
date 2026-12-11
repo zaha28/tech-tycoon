@@ -600,12 +600,13 @@ var TPL={'Привет, мир (JavaScript)':['hello.js',"console.log('Прив�
 'Ядро ОС':['kernel.js',"// Ядро: список процессов\nvar procs=['init','scheduler','network','ui'];\nprocs.forEach(function(p,i){console.log('Процесс '+i+': '+p+' запущен')});\nconsole.log('Ядро загружено');"],
 'Оболочка ОС':['shell.js',"// Оболочка: приветствие, которое увидите в терминале\nconsole.log('Добро пожаловать!');\nconsole.log('Введите help, чтобы увидеть команды');"],
 'Hello World (Java)':['Main.java',"public class Main {\n  public static void main(String[] args) {\n    System.out.println(\"Привет, мир!\");\n  }\n}"]};
+function TT(s){return window.__tr?window.__tr(s):s}
 function osList(){var X=pcx(),a=[{k:'def',n:'Tech OS 1.0',lines:null}];
 S.prods.forEach(function(p,i){if(p.type==='os')a.push({k:'r'+i,n:dn(p),lines:null})});
 (X.oss||[]).forEach(function(o){if(o.built)a.push({k:'u'+o.id,n:o.name+' '+o.ver,lines:o.built.lines,own:o})});return a}
 function osCur(){var l=osList(),k=pcx().os||'def';return l.filter(function(x){return x.k===k})[0]||l[0]}
 function osBoot(pc,o){var a=['ZZ BIOS v1.0','Проверка памяти... OK','Процессор: '+dn(pc)];
-if(o.lines)a=a.concat(o.lines);else a=a.concat(['Загрузка '+o.n+'...','Запуск служб...','Подключение к сети...']);a.push(o.n+' готова');return a.map(esc)}
+if(o.lines)a=a.concat(o.lines);else a=a.concat(['Загрузка '+o.n+'...','Запуск служб...','Подключение к сети...']);a.push('Система готова');return a.map(esc)}
 /* запуск JavaScript в изолированном потоке (Worker): без доступа к странице и сети, лимит 3 секунды */
 function runJS(code,cb){var src="self.fetch=self.XMLHttpRequest=self.WebSocket=self.importScripts=self.EventSource=undefined;var __p=self.postMessage.bind(self);var __s=function(a){return Array.prototype.map.call(a,function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ')};self.console={log:function(){__p({t:'l',s:__s(arguments)})},warn:function(){__p({t:'l',s:__s(arguments)})},error:function(){__p({t:'l',s:'Ошибка: '+__s(arguments)})}};self.onmessage=function(e){try{(0,eval)(e.data)}catch(er){__p({t:'e',s:String(er&&er.message||er)})}__p({t:'d'})};";
 var out=[],err='',done=false,wk,to;
@@ -619,22 +620,22 @@ function pcEdit(pc){var X=pcx(),w=$('pcw'),tm=null;if(!X.files)X.files=[];if(!X.
 function ext(n){var m=/\.([a-z0-9]+)$/i.exec(n||'');return m?m[1].toLowerCase():''}
 function langOf(n){return {js:'JavaScript',java:'Java',py:'Python'}[ext(n)]||'Текст'}
 function mk(n,c){var f={id:X.fid++,name:n,code:c};X.files.push(f);return f}
-if(!X.files.length){var t0=TPL['Привет, мир (JavaScript)'];mk(t0[0],t0[1]);X.fcur=X.files[0].id}
+if(!X.files.length){var t0=TPL['Привет, мир (JavaScript)'];mk(t0[0],TT(t0[1]));X.fcur=X.files[0].id}
 function cf(){return X.files.filter(function(f){return f.id===X.fcur})[0]||X.files[0]}
 X.fcur=cf().id;
 function gut(){var n=$('ed_c').value.split('\n').length,s='';for(var i=1;i<=n;i++)s+=i+'\n';$('ed_g').textContent=s}
 function draw(){var f=cf();
-w.innerHTML='<div style="background:#0d1117dd;border-radius:10px;padding:10px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="ed_f" style="width:auto">'+X.files.map(function(q){return '<option value="'+q.id+'"'+(q.id===f.id?' selected':'')+'>'+esc(q.name)+'</option>'}).join('')+'</select><small id="ed_l" style="opacity:.7">'+langOf(f.name)+'</small><button id="ed_new">+ Файл</button><button id="ed_del"></button><button id="ed_run">▶ Запустить</button><button id="ed_paste">Вставить из буфера</button></div><div id="ed_nf" style="display:none;margin:8px 0"><input id="ed_nn" maxlength="24" placeholder="Имя файла, например app.js" style="width:48%"> <select id="ed_nt" style="width:auto"><option value="">Пустой файл</option>'+Object.keys(TPL).map(function(k){return '<option>'+k+'</option>'}).join('')+'</select> <button id="ed_ok">Создать</button></div><div style="display:flex;margin-top:8px;border:1px solid #ffffff22;border-radius:6px;background:#05080c;height:210px"><pre id="ed_g" style="margin:0;padding:8px 6px;color:#6b7686;text-align:right;font:13px/1.5 monospace;overflow:hidden;user-select:none"></pre><textarea id="ed_c" maxlength="20000" wrap="off" spellcheck="false" autocapitalize="off" style="flex:1;border:0;background:transparent;color:#e6edf3;font:13px/1.5 monospace;padding:8px;resize:none;white-space:pre;overflow:auto;outline:none;height:100%;box-sizing:border-box"></textarea></div><pre id="ed_o" style="margin:8px 0 0;min-height:44px;max-height:120px;overflow:auto;background:#05080c;border-radius:6px;padding:8px;font:12px/1.5 monospace;color:#8fe39b;white-space:pre-wrap">Вставьте код от нейросети или пишите сам. Запускается JavaScript; Java и Python можно писать и хранить.</pre></div>';
+w.innerHTML='<div style="background:#0d1117dd;border-radius:10px;padding:10px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="ed_f" style="width:auto">'+X.files.map(function(q){return '<option value="'+q.id+'"'+(q.id===f.id?' selected':'')+'>'+esc(q.name)+'</option>'}).join('')+'</select><small id="ed_l" style="opacity:.7">Язык: '+langOf(f.name)+'</small><button id="ed_new">+ Файл</button><button id="ed_del"></button><button id="ed_run">▶ Запустить</button><button id="ed_paste">Вставить из буфера</button></div><div id="ed_nf" style="display:none;margin:8px 0"><input id="ed_nn" maxlength="24" placeholder="Имя файла, например app.js" style="width:48%"> <select id="ed_nt" style="width:auto"><option value="">Пустой файл</option>'+Object.keys(TPL).map(function(k){return '<option value="'+k+'">'+k+'</option>'}).join('')+'</select> <button id="ed_ok">Создать</button></div><div style="display:flex;margin-top:8px;border:1px solid #ffffff22;border-radius:6px;background:#05080c;height:210px"><pre id="ed_g" style="margin:0;padding:8px 6px;color:#6b7686;text-align:right;font:13px/1.5 monospace;overflow:hidden;user-select:none"></pre><textarea id="ed_c" maxlength="20000" wrap="off" spellcheck="false" autocapitalize="off" style="flex:1;border:0;background:transparent;color:#e6edf3;font:13px/1.5 monospace;padding:8px;resize:none;white-space:pre;overflow:auto;outline:none;height:100%;box-sizing:border-box"></textarea></div><pre id="ed_o" style="margin:8px 0 0;min-height:44px;max-height:120px;overflow:auto;background:#05080c;border-radius:6px;padding:8px;font:12px/1.5 monospace;color:#8fe39b;white-space:pre-wrap">Вставьте код от нейросети или пишите сам. Запускается JavaScript; Java и Python можно писать и хранить.</pre></div>';
 var c=$('ed_c');c.value=f.code;gut();
 c.oninput=function(){f.code=c.value;gut();clearTimeout(tm);tm=setTimeout(save,700)};
 c.onscroll=function(){$('ed_g').scrollTop=c.scrollTop};
 c.onkeydown=function(e){if(e.key==='Tab'){e.preventDefault();var s=c.selectionStart;c.value=c.value.slice(0,s)+'  '+c.value.slice(c.selectionEnd);c.selectionStart=c.selectionEnd=s+2;c.oninput()}};
 $('ed_f').onchange=function(){save();X.fcur=+$('ed_f').value;draw()};
 $('ed_new').onclick=function(){var n=$('ed_nf');n.style.display=n.style.display==='none'?'block':'none'};
-$('ed_ok').onclick=function(){if(X.files.length>=12){$('ed_o').textContent='Максимум 12 файлов';return}var t=TPL[$('ed_nt').value],nm=($('ed_nn').value.trim()||(t?t[0]:'file.js')).replace(/[^\wа-яА-Я.\-]/g,'_').slice(0,24);var q=mk(nm,t?t[1]:'');X.fcur=q.id;save();draw()};
+$('ed_ok').onclick=function(){if(X.files.length>=12){$('ed_o').textContent='Максимум 12 файлов';return}var t=TPL[$('ed_nt').value],nm=($('ed_nn').value.trim()||(t?t[0]:'file.js')).replace(/[^\wа-яА-Я.\-]/g,'_').slice(0,24);var q=mk(nm,t?TT(t[1]):'');X.fcur=q.id;save();draw()};
 var sure=false;$('ed_del').onclick=function(){if(!sure){sure=true;$('ed_del').textContent='Точно?';setTimeout(function(){sure=false;var d=$('ed_del');if(d)d.textContent='Удалить'},2500);return}
 if(X.files.length<2){f.code='';draw();return}X.files=X.files.filter(function(q){return q.id!==f.id});X.fcur=X.files[0].id;save();draw()};
-$('ed_run').onclick=function(){var o=$('ed_o');if(ext(f.name)!=='js'){o.textContent='Запуск доступен только для JavaScript (.js). '+langOf(f.name)+' в браузере не выполняется: файл можно писать и хранить.';return}
+$('ed_run').onclick=function(){var o=$('ed_o');if(ext(f.name)!=='js'){o.textContent='Запуск доступен только для JavaScript (.js). Этот файл ('+langOf(f.name)+') можно писать и хранить, но не запускать.';return}
 o.textContent='Выполняется...';runJS(f.code,function(out,e){var el=$('ed_o');if(el)el.textContent=(out.join('\n')||'(нет вывода)')+(e?'\nОшибка: '+e:'')})};
 $('ed_paste').onclick=function(){var o=$('ed_o');if(!navigator.clipboard||!navigator.clipboard.readText){o.textContent='Буфер недоступен: вставьте код вручную (Ctrl+V).';return}
 navigator.clipboard.readText().then(function(t){if(t){c.value=t.slice(0,20000);c.oninput();o.textContent='Код вставлен.'}}).catch(function(){o.textContent='Нет доступа к буферу: вставьте код вручную (Ctrl+V).'})}}
@@ -642,7 +643,7 @@ draw()}
 function pcOS(pc){var X=pcx(),w=$('pcw');if(!X.oss)X.oss=[];if(!X.oid)X.oid=1;if(!X.files)X.files=[];if(!X.fid)X.fid=1;
 function jsf(){return X.files.filter(function(f){return /\.js$/i.test(f.name)})}
 function cur(){return X.oss.filter(function(o){return o.id===X.ocur})[0]||X.oss[0]}
-function fromTpl(){['Загрузчик ОС','Ядро ОС','Оболочка ОС'].forEach(function(k){var t=TPL[k];if(!X.files.some(function(f){return f.name===t[0]}))X.files.push({id:X.fid++,name:t[0],code:t[1]})});
+function fromTpl(){['Загрузчик ОС','Ядро ОС','Оболочка ОС'].forEach(function(k){var t=TPL[k];if(!X.files.some(function(f){return f.name===t[0]}))X.files.push({id:X.fid++,name:t[0],code:TT(t[1])})});
 function fid(n){return X.files.filter(function(f){return f.name===n})[0].id}
 var o={id:X.oid++,name:'MyOS',ver:'1.0',boot:fid('boot.js'),kernel:fid('kernel.js'),shell:fid('shell.js'),built:null};X.oss.push(o);X.ocur=o.id;save()}
 function draw(msg){var o=cur(),fl=jsf();
@@ -653,10 +654,10 @@ function rd(){o.name=($('os_name').value.trim()||'MyOS').slice(0,16);o.ver=($('o
 $('os_s').onchange=function(){rd();X.ocur=+$('os_s').value;draw()};
 $('os_n').onclick=function(){rd();if(X.oss.length>=5){draw('Максимум 5 ОС');return}var n={id:X.oid++,name:'MyOS '+X.oid,ver:'1.0',boot:o.boot,kernel:o.kernel,shell:o.shell,built:null};X.oss.push(n);X.ocur=n.id;save();draw()};
 $('os_b').onclick=function(){rd();save();var P=[['boot','Загрузчик'],['kernel','Ядро'],['shell','Оболочка']],res={},i=0;$('os_m').textContent='Сборка...';
-(function step(){if(!$('os_m'))return;if(i>=3){o.built={lines:res.boot.slice(0,10).concat(res.kernel.slice(0,8)),shell:res.shell.slice(0,10),week:S.week};var bonus='';if(!o.rew){o.rew=1;S.fans+=30;S.rp+=1;hud();news('Собрана своя ОС: '+o.name);bonus='\nПервая сборка: +30 фанатов, +1 RP.'}save();draw('✓ ОС «'+o.name+' '+o.ver+'» собрана. Теперь её можно сделать основной.'+bonus);return}
-var f=X.files.filter(function(q){return q.id===o[P[i][0]]})[0];if(!f){draw('Не найден файл для части «'+P[i][1]+'».');return}if(!f.code.trim()){draw('Файл '+f.name+' пустой (часть «'+P[i][1]+'»).');return}
-runJS(f.code,function(out,err){if(err){draw('Сборка остановлена. Ошибка в части «'+P[i][1]+'» ('+f.name+'):\n'+err);return}res[P[i][0]]=out;i++;step()})})()};
-$('os_u').onclick=function(){rd();if(!o.built){draw('Сначала соберите ОС.');return}X.os='u'+o.id;save();draw('Теперь этот компьютер загружает «'+o.name+' '+o.ver+'». Выключите и включите ПК, чтобы увидеть.')};
+(function step(){if(!$('os_m'))return;if(i>=3){o.built={lines:res.boot.slice(0,10).concat(res.kernel.slice(0,8)),shell:res.shell.slice(0,10),week:S.week};var bonus='';if(!o.rew){o.rew=1;S.fans+=30;S.rp+=1;hud();news('Собрана своя ОС: '+o.name);bonus='\nПервая сборка: +30 фанатов, +1 RP.'}save();draw('✓ ОС собрана: '+o.name+' '+o.ver+'. Теперь её можно сделать основной.'+bonus);return}
+var f=X.files.filter(function(q){return q.id===o[P[i][0]]})[0];if(!f){draw('Не найден файл для части: '+P[i][1]);return}if(!f.code.trim()){draw('Пустой файл: '+f.name+' (часть: '+P[i][1]+')');return}
+runJS(f.code,function(out,err){if(err){draw('Сборка остановлена. Ошибка в части: '+P[i][1]+' ('+f.name+'):\n'+err);return}res[P[i][0]]=out;i++;step()})})()};
+$('os_u').onclick=function(){rd();if(!o.built){draw('Сначала соберите ОС.');return}X.os='u'+o.id;save();draw('Теперь этот компьютер загружает ОС: '+o.name+' '+o.ver+'. Выключите и включите ПК, чтобы увидеть.')};
 var sure=false;$('os_d').onclick=function(){if(!sure){sure=true;$('os_d').textContent='Точно?';setTimeout(function(){sure=false;var d=$('os_d');if(d)d.textContent='Удалить'},2500);return}
 if(X.os==='u'+o.id)X.os='def';X.oss=X.oss.filter(function(q){return q.id!==o.id});X.ocur=X.oss.length?X.oss[0].id:0;save();draw()};
 if(msg)w.scrollTop=0}
@@ -669,12 +670,12 @@ function pcTerm(pc){var X=pcx(),w=$('pcw'),H=[],hp=0;
 w.innerHTML='<div style="background:#05080cee;border-radius:10px;padding:10px;font:13px/1.5 monospace"><div id="tl" style="height:220px;overflow:auto;white-space:pre-wrap;color:#8fe39b"></div><div style="display:flex;gap:6px;margin-top:6px"><span style="color:#8fe39b">&gt;</span><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;font:13px monospace"></div></div>';
 var L=$('tl');function out(s){L.textContent+=s+'\n';L.scrollTop=L.scrollHeight}
 var oc=osCur();out(oc.n+' · терминал '+dn(pc)+'. Введите help.');if(oc.own&&oc.own.built)oc.own.built.shell.forEach(function(s){out(s)});
-var C={help:function(){out('help  os  files  run ФАЙЛ.js  whoami  date  stats  ls  neofetch  scan  vulns  patch N  echo ТЕКСТ  clear')},
+var C={help:function(){out('Команды: help, os, files, run <файл.js>, whoami, date, stats, ls, neofetch, scan, vulns, patch <N>, echo <текст>, clear')},
 whoami:function(){out(S.name+(S.slogan?' — '+S.slogan:''))},
 date:function(){out('Неделя '+S.week+', год '+(Math.floor(S.week/48)+1))},
 stats:function(){out('Деньги: '+fmt(S.money)+'\nФанаты: '+Math.round(S.fans)+'\nРепутация: '+Math.round(S.rep)+'/100\nОчки исследований: '+S.rp.toFixed(1))},
 ls:function(){out(S.prods.length?S.prods.map(function(p,j){return j+1+'. '+dn(p)+'  '+p.score.toFixed(1)+'/10'}).join('\n'):'(пусто)')},
-neofetch:function(){out(dn(pc)+'\nОС: '+osCur().n+'\nОценка: '+pc.score.toFixed(1)+'/10\nВремя загрузки: '+(Math.max(1.2,3.6-pc.score*.2)).toFixed(1)+' с\nУязвимостей открыто: '+X.vul.length+'\nИсправлено: '+(X.fixed||0))},
+neofetch:function(){out(dn(pc)+'\nОС: '+osCur().n+'\nОценка: '+pc.score.toFixed(1)+'/10\nВремя загрузки: '+(Math.max(1.2,3.6-pc.score*.2)).toFixed(1)+' сек\nУязвимостей открыто: '+X.vul.length+'\nИсправлено: '+(X.fixed||0))},
 scan:function(){var r=secScan();out(r.cool?'Сканер остывает: подождите ещё '+r.cool+' нед.':'Сканирование завершено. Найдено новых уязвимостей: '+r.n+'. Команда vulns покажет список.')},
 vulns:function(){out(X.vul.length?X.vul.map(function(v){return '#'+v.id+'  '+VK[v.k][0]+'  ['+['низкая','средняя','высокая'][v.s-1]+']  продукт: '+v.pn}).join('\n'):'Открытых уязвимостей нет.')},
 patch:function(a){var id=+a[0],j=X.vul.findIndex(function(v){return v.id===id});if(j<0){out('Нет такой уязвимости. Список: vulns');return}var v=X.vul[j],c=Math.round(800*v.s*ECON.infl(S.week));if(S.money<c){out('Не хватает денег: нужно '+fmt(c));sfx('err');return}S.money-=c;X.vul.splice(j,1);X.fixed=(X.fixed||0)+1;S.rep=Math.min(100,S.rep+.2*v.s);hud();save();out('Заплатка установлена за '+fmt(c)+'. Репутация немного выросла.')},
