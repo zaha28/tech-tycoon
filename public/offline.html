@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нет интернета | Tech Tycoon 3D</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b0d1a">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<style>html,body{margin:0;background:#0b0d1a}</style></head>
+<body><noscript><p style="color:#fff;font:16px sans-serif;text-align:center;padding:40px">210. Нет интернета. No internet connection.</p></noscript>
+<script src="/errors.js"></script>
+<script>
+(function(){var T=window.TTErr;
+function back(){if(location.pathname==='/offline.html')location.replace('/play.html');else location.reload()}
+T.page(210,{dismissible:false,auto:6,onRetry:function(h){h.setBusy(true);T.probe(function(ok){if(ok)back();else h.setBusy(false)})}});
+window.addEventListener('online',function(){T.probe(function(ok){if(ok)back()})});
+})();
+</script></body></html>
