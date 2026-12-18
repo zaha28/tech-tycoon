@@ -266,9 +266,9 @@ $('d').textContent=(2024+Math.floor(S.week/48))+' г. / мес '+(Math.floor(S.w
 function setCol(){var c=new THREE.Color(S.color);[strip,strip2].forEach(function(m){m.material.color.copy(c);m.material.emissive.copy(c)});pr.material.color.copy(c);pr.material.emissive.copy(c);nC.color.copy(c);idle.material.color.copy(c)}
 /* ---- UI ---- */
 function modal(h){var m=$('modal');m.innerHTML=h?'<div class="g">'+h+'</div>':'';m.style.display=h?'flex':'none'}
-function startScreen(){var d=load();modal('<h3>Tech Tycoon 3D</h3><small>ZZ Studio · Создайте технологическую корпорацию</small><br><br>Название компании<input id="in_n" value="'+esc(dflt)+'" maxlength="20">Фирменный цвет<input id="in_c" type="color" value="#3b82f6" style="height:36px">Слоган<input id="in_s" value="Думай иначе" maxlength="40"><button data-a="go">▶ Новая игра</button> <button data-a="coop">Совместная игра</button> '+(d?'<button data-a="cont">⏩ Продолжить: '+esc(d.name)+'</button>':''))}
+function startScreen(){var d=load();modal('<h3>Tech Tycoon 3D</h3><small>ZZ Studio · Создайте технологическую корпорацию</small><br><br>Название компании<input id="in_n" value="'+esc(dflt)+'" maxlength="20">Фирменный цвет<input id="in_c" type="color" value="#3b82f6" style="height:36px">Слоган<input id="in_s" value="Думай иначе" maxlength="40"><button data-a="go">▶ Новая игра</button> <button data-a="coop">Совместная игра</button> '+(d?'<button data-a="cont">⏩ Продолжить: '+esc(d.name)+'</button> ':'')+'<button data-lb="lobby">В лобби</button>')}
 function begin(){started=true;$('top').style.display='flex';$('panel').style.display='block';if(mob)$('panel').classList.add('min');wbtn.style.display='block';var lgw=document.getElementById('lang');if(lgw)lgw.style.display='none';$('tick').style.display='block';modal('');setCol();news('Компания «'+S.name+'» открыта. '+S.slogan);hud();refreshOffice();if(S.cur)showModel(S.cur,S.cur.prog);tab='proj';render()}
-function tabs(){$('tabs').innerHTML=[['proj',' Проект'],['res',' R&D'],['staff',' Штат'],['rank',' Рейтинг'],['fin','Финансы'],['co',' Компания'],['pc',' ПК'],['lib','Библиотека'],['board','Объявления'],['prof','Профиль'],['ai','Помощник'],['help',' Помощь']].concat(CO?[['mp','Совместно']]:[]).concat(ISADMIN?[['adm','Админ']]:[]).map(function(t){return '<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'<button data-a="fold" style="margin-left:auto">▾</button>'}
+function tabs(){$('tabs').innerHTML=[['proj',' Проект'],['res',' R&D'],['staff',' Штат'],['rank',' Рейтинг'],['fin','Финансы'],['co',' Компания'],['pc',' ПК'],['lib','Библиотека'],['board','Объявления'],['prof','Профиль'],['lobby','Лобби'],['ai','Помощник'],['help',' Помощь']].concat(CO?[['mp','Совместно']]:[]).concat(ISADMIN?[['adm','Админ']]:[]).map(function(t){return '<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('')+'<button data-a="fold" style="margin-left:auto">▾</button>'}
 function render(){tabs();var h='',c=S.cur;
 if(tab==='proj'){if(!c){h+='<h3>Нет активного проекта</h3><div style="display:grid;gap:6px">'+Object.keys(CFG).map(function(k){return '<button data-a="new" data-k="'+k+'">'+CFG[k].ic+' Создать: '+CFG[k].n+'</button>'}).join('')+'</div>';S.prods.forEach(function(p,i){if(p.type==='os')h+='<button style="margin-top:6px;width:100%" data-a="upd" data-i="'+i+'">⬆ Обновить '+esc(dn(p))+' → v'+((p.ver||1)+1)+'.0</button>'})}
 else{h+='<h3>'+CFG[c.type].ic+' '+esc(c.name)+'</h3><small>'+CFG[c.type].n+(c.polish?' · полировка…':'')+'</small>';
@@ -290,6 +290,7 @@ if(tab==='ai'){h+=chShell();setTimeout(chDraw,0)}
 if(tab==='adm'){h+=admShell();setTimeout(admLoad,0)}
 if(tab==='lib'){h+=libShell();setTimeout(function(){libLoad(true)},0)}
 if(tab==='board'){h+=brdShell();setTimeout(function(){brdLoad(true)},0)}
+if(tab==='lobby'){h+=lobbyHtml(true);setTimeout(lbLoad,0)}
 if(tab==='pc'){h+='<h3> Мои компьютеры</h3>';var npc=0;S.prods.forEach(function(p,i){if(p.type==='pc'){npc++;h+='<div class="row"><span>'+esc(p.name)+' <small>'+p.score.toFixed(1)+'/10</small></span><button data-a="pcon" data-i="'+i+'"> Включить</button></div>'}});if(!npc)h+='<small>Выпустите ПК или ноутбук — тогда сможете запускать на нём игры и искать информацию.</small>'}
 if(tab==='help')h+='<h3> Помощь и вопросы</h3>'+HELP.map(function(q){return '<details style="margin:7px 0"><summary><b>'+q[0]+'</b></summary><div style="margin-top:4px;opacity:.9">'+q[1]+'</div></details>'}).join('');
 if(tab==='co')h+='<h3> Компания</h3><h4 style="margin:4px 0">Настройки</h4>Язык интерфейса<select id="set_lang">'+(window.__langOpts?window.__langOpts():'')+'</select>Название<input id="e_n" maxlength="20" value="'+esc(S.name)+'">Слоган<input id="e_s" maxlength="40" value="'+esc(S.slogan)+'">Фирменный цвет<input id="e_c" type="color" value="'+S.color+'" style="height:34px"><button data-a="savecomp"> Сохранить</button><br><br>Чит-код<input id="e_cc" placeholder="введите код" autocomplete="off" autocapitalize="off"><button data-a="cheat">Применить</button><br><br><button data-a="reset"> Новая игра (удалить сохранение)</button> '+(/TechTycoonDesktop/.test(navigator.userAgent)?'':'<button data-a="pcdl">Скачать для ПК</button>')+' <small style="opacity:.6">Версия: '+(window.__ver||'-')+'</small> <button data-a="logout"> Выйти</button> <button data-a="delacc" style="background:#7a2a2a"> Удалить аккаунт</button>';
@@ -830,6 +831,39 @@ else if(D.bp){api('board/pin',{id:D.bp,pin:+D.bpv}).then(function(j){if(!j.error
 $('pc').addEventListener('click',brdClick);
 function brdQueue(){api('board/queue',{}).then(function(j){var l=$('brd_q');if(!l)return;if(j.error){l.textContent=j.error;return}var a=j.items||[];
 l.innerHTML=a.length?a.map(function(x){return '<div class="row" style="align-items:flex-start"><span style="flex:1"><b translate="no">'+esc(x.t)+'</b> <small>('+esc(x.cat)+')</small><br><small>'+esc(x.nick)+' · '+esc(x.email)+' · '+(x.st==='hid'?'скрыто':'на проверке')+' · жалоб: '+x.rep+'</small><div translate="no" style="white-space:pre-wrap;margin-top:4px">'+esc(x.x)+'</div></span><span style="display:flex;flex-direction:column;gap:4px"><button data-bqo="'+esc(x.id)+'">Одобрить</button><button data-bqd="'+esc(x.id)+'">Удалить</button><button data-bqs="'+esc(x.id)+'">Удалить и предупредить</button></span></div>'}).join(''):'<small>Объявлений на проверке нет.</small>'})}
+/* ---- мгновенные события (бан) и лобби ---- */
+var LIVEAB=null;
+function doLogout(){try{localStorage.removeItem('tt3d_tok')}catch(e){}location.reload()}
+function banNow(msg){if(window.__banned)return;window.__banned=1;try{LIVEAB&&LIVEAB.abort()}catch(e){}
+['keydown','keyup','keypress','pointerdown','wheel'].forEach(function(ev){window.addEventListener(ev,function(e){var inside=e.target&&e.target.closest&&e.target.closest('.tt-err');if(inside&&(ev.indexOf('key')!==0||/^(Tab|Enter| |Escape)$/.test(e.key)))return;e.stopImmediatePropagation()},true)});
+if(window.TTErr)TTErr.ban(msg);else modal('<h3>Аккаунт заблокирован</h3><p>'+esc(msg||'')+'</p><button data-a="logout">Выйти</button>')}
+function liveEv(e,d){var j={};try{j=JSON.parse(d||'{}')}catch(x){}
+if(e==='ban')banNow(j.error);else if(e==='unban')location.reload();else if(e==='freeze')toast(j.error||'Аккаунт заморожен')}
+function liveStart(){if(window.__liveOn||!TOK||!window.ReadableStream||!window.AbortController)return;window.__liveOn=1;
+(function open(){if(window.__banned)return;var ac=new AbortController();LIVEAB=ac;
+fetch('/api/live',{headers:{Authorization:'Bearer '+TOK},signal:ac.signal,cache:'no-store'}).then(function(r){
+if(!r.ok||!r.body){if(r.status===401)throw 'stop';return r.json().then(function(j){if(j&&j.banned)banNow(j.error)}).catch(function(){})}
+var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+function pump(){return rd.read().then(function(x){if(x.done)return;buf+=dec.decode(x.value,{stream:true});var parts=buf.split('\n\n');buf=parts.pop();
+parts.forEach(function(p){var ev='message',dt='';p.split('\n').forEach(function(l){if(l.indexOf('event:')===0)ev=l.slice(6).trim();else if(l.indexOf('data:')===0)dt+=l.slice(5).trim()});if(dt)liveEv(ev,dt)});return pump()})}
+return pump()}).catch(function(e){if(e==='stop')window.__liveStop=1}).then(function(){if(!window.__banned&&!window.__liveStop)setTimeout(open,4000)})})();
+setInterval(function(){if(!document.hidden&&!window.__banned)api('me')},25000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&!window.__banned)api('me')})}
+function lobbyHtml(inGame){var d=load(),dl=!/TechTycoonDesktop/.test(navigator.userAgent);
+return '<div id="lb">'+bannerHtml(MYBAN,MYBPIC,70)+'<div style="display:flex;gap:10px;align-items:flex-end;margin:-24px 0 8px 10px"><span style="border:3px solid #161b22;border-radius:50%;display:block">'+avatar(MYNICK||'?',46)+'</span><div><b translate="no">'+esc(MYNICK||'')+'</b>'+tagHtml(MYTAG)+'<br><small id="lb_on">Онлайн: ...</small></div></div>'
++'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">'
++(inGame?'':'<button data-lb="cont"'+(d?'':' disabled')+' style="grid-column:1/3">'+(d?'Продолжить: <span translate="no">'+esc(d.name)+'</span>':'Продолжить игру')+'</button><button data-lb="new" style="grid-column:1/3">Новая игра</button>')
++'<button data-lb="coop">Совместная игра</button><button data-lb="board">Доска объявлений</button><button data-lb="lib">Библиотека игр</button><button data-lb="prof">Профиль</button><button data-lb="guide">Гайд</button>'+(dl?'<button data-lb="dl">Скачать для ПК</button>':'')
++(inGame?'<button data-lb="menu">Выйти в меню</button>':'<button data-lb="out">Выйти из аккаунта</button>')+'</div>'
++'<div style="margin-top:8px"><b>Свежие объявления</b></div><div id="lb_b"><small>Загрузка...</small></div></div>'}
+function lbLoad(){api('lobby',{}).then(function(j){var o=$('lb_on'),l=$('lb_b');if(o&&j&&j.online!==undefined)o.textContent='Онлайн: '+j.online;if(!l)return;if(j.error){l.textContent=j.error;return}
+var nm={};BCAT.forEach(function(c){nm[c[0]]=c[1]});
+l.innerHTML=((j.board||[]).map(function(x){return '<div data-lb="board" style="cursor:pointer;border-left:3px solid '+(x.off?'#c99a1c':'#2b3340')+';padding:4px 8px;margin:5px 0"><small style="opacity:.7">'+esc(nm[x.cat]||x.cat)+' · '+brdAgo(x.ts)+'</small><div translate="no" style="font-weight:600">'+esc(x.t)+'</div><small translate="no" style="opacity:.7">'+esc(x.nick)+'</small></div>'}).join('')||'<small>Пока нет объявлений.</small>')+'<button data-lb="board" style="width:100%;margin-top:4px">Открыть доску</button>'})}
+function lobby(){modal('<h3>Лобби</h3>'+lobbyHtml(false));lbLoad()}
+function lbClick(e){var b=e.target.closest('[data-lb]');if(!b||b.disabled)return;var a=b.dataset.lb;
+function go(tb){if(started){modal('');tab=tb;$('panel').classList.remove('min');render()}else if(load()){modal('');Object.assign(S,load());S.speed=1;begin();tab=tb;render()}else{toast('Сначала начните игру');startScreen()}}
+if(a==='cont'){modal('');Object.assign(S,load());S.speed=1;begin()}else if(a==='new')startScreen();else if(a==='lobby')lobby();else if(a==='coop')coMenu();else if(a==='board'||a==='lib'||a==='prof')go(a);else if(a==='dl')pcDownload();else if(a==='guide')window.open('/guide.html','_blank','noopener');else if(a==='menu'){save();location.reload()}else if(a==='out')doLogout()}
+$('modal').addEventListener('click',lbClick);$('pc').addEventListener('click',lbClick);
 /* ---- панель разработчика ---- */
 var ISADMIN=false,ADM={f:'rep',items:[]};
 
@@ -1020,7 +1054,7 @@ function codeScreen(){modal('<h3> Код из письма</h3><small>Мы от�
 $('a_ok').onclick=function(){api('verify',{email:AEM,code:$('a_c').value.trim()}).then(function(j){if(j.error){$('a_err').style.color='#f77';$('a_err').textContent=j.error;sfx('err');return}TOK=j.token;try{localStorage.setItem('tt3d_tok',TOK)}catch(e){}afterAuth()})};
 $('a_rs').onclick=function(){api('resend',{email:AEM}).then(function(j){$('a_err').style.color=j.error?'#f77':'#6f6';$('a_err').textContent=j.error||'Код отправлен снова'})};
 $('a_bk').onclick=function(){authScreen('login')}}
-function afterAuth(){api('load').then(function(j){ISADMIN=!!j.admin;PID=j.pid||'';MYNICK=j.nick||'';MYAV=j.av||null;MYPIC=j.pic||null;MYBAN=j.ban||null;MYBPIC=j.bpic||null;MYTAG=j.tag||'';AIOK=!!j.ai;if(ISADMIN)admAlert();if(j.frozen)setTimeout(function(){toast('Аккаунт заморожен')},1200);try{var ow=localStorage.getItem('tt3d_owner');if(j&&j.data)localStorage.setItem('tt3d',JSON.stringify(j.data));else if(ow&&ow!==AEM)localStorage.removeItem('tt3d');localStorage.setItem('tt3d_owner',AEM)}catch(e){}startScreen()})}
+function afterAuth(){api('load').then(function(j){ISADMIN=!!j.admin;PID=j.pid||'';MYNICK=j.nick||'';MYAV=j.av||null;MYPIC=j.pic||null;MYBAN=j.ban||null;MYBPIC=j.bpic||null;MYTAG=j.tag||'';AIOK=!!j.ai;if(ISADMIN)admAlert();if(j.frozen)setTimeout(function(){toast('Аккаунт заморожен')},1200);try{var ow=localStorage.getItem('tt3d_owner');if(j&&j.data)localStorage.setItem('tt3d',JSON.stringify(j.data));else if(ow&&ow!==AEM)localStorage.removeItem('tt3d');localStorage.setItem('tt3d_owner',AEM)}catch(e){}liveStart();lobby()})}
 function authStart(){if(!TOK)return authScreen('login');api('me').then(function(j){if(j&&j.email){AEM=j.email;afterAuth()}else if(j&&j.banned){}else if(j&&j.net&&window.TTErr){TTErr.page(navigator.onLine===false?210:211,{dismissible:false,auto:10,onRetry:function(h){h.setBusy(true);TTErr.probe(function(ok){if(ok){h.close(true);authStart()}else h.setBusy(false)})}})}else{if(j&&j.status===401)TOK=null;authScreen('login')}})}
 drawScreens(0);loop();authStart();
 }})();

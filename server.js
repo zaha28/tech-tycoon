@@ -98,6 +98,11 @@ async function sendMail(to,subject,html){try{
   console.log('[DEV mail] кому:',to,'| тема:',subject);return true}catch(e){console.error(e);return false}}
 const fdate=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear()};
 const banMsg=u=>'Аккаунт заблокирован.'+(u.ban&&u.ban.reason?' Причина: '+u.ban.reason:'');
+/* живое соединение (SSE): мгновенные события бана и счётчик «онлайн» */
+const LIVE=new Map(),SEEN=new Map();
+const liveSend=(em,ev,data)=>{const st=LIVE.get(em);if(!st)return;const m='event: '+ev+'\ndata: '+JSON.stringify(data||{})+'\n\n';st.forEach(r=>{try{r.write(m)}catch(e){}})};
+const onlineN=()=>{const now=Date.now(),a=new Set(LIVE.keys());SEEN.forEach((t,e)=>{if(now-t<12e4)a.add(e)});return a.size};
+setInterval(()=>{const now=Date.now();SEEN.forEach((t,e)=>{if(now-t>6e5)SEEN.delete(e)});LIVE.forEach(st=>st.forEach(r=>{try{r.write(': ka\n\n')}catch(e){}}))},20000);
 const frzMsg=u=>{const f=u&&u.frz;if(!f)return null;if(f.until&&f.until<Date.now())return null;return 'Аккаунт заморожен'+(f.until?' до '+fdate(f.until):'')+'.'+(f.reason?' Причина: '+f.reason+'.':'')+' Публикации, лайки и совместная игра недоступны.'};
 let UIDX=null,UIDXT=0;
 async function userIndex(){if(UIDX&&Date.now()-UIDXT<60000)return UIDX;const a=await store.list('users');UIDX=a.filter(x=>x.__e);UIDXT=Date.now();return UIDX}
@@ -222,8 +227,14 @@ http.createServer((req,res)=>{
       if(!auth)return J(res,401,{error:'Нужно войти.'});
       const u=await store.get(auth);if(!u)return J(res,401,{error:'Нужно войти.'});
       if(u.ban)return J(res,403,{error:banMsg(u),banned:1});
+      SEEN.set(auth,Date.now());
       const fz=frzMsg(u);if(fz&&/^(lib\/(publish|like|report)|co\/(create|join|sync|say)|prof\/save)$/.test(ep))return J(res,403,{error:fz,frozen:1});
       if(ep==='me')return J(res,200,{email:auth,nick:u.nick,admin:ADMINS.includes(auth),frozen:frzMsg(u)});
+      if(ep==='live'){const set=LIVE.get(auth)||new Set();if(set.size>=3){const o=[...set][0];try{o.end()}catch(e){}set.delete(o)}
+        res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-transform','X-Accel-Buffering':'no','Connection':'keep-alive'});
+        res.write('retry: 4000\nevent: hello\ndata: '+JSON.stringify({online:onlineN()})+'\n\n');set.add(res);LIVE.set(auth,set);
+        req.on('close',()=>{set.delete(res);if(!set.size&&LIVE.get(auth)===set)LIVE.delete(auth)});return}
+      if(ep==='lobby'){await brdInit();const now=Date.now();return J(res,200,{online:onlineN(),board:Object.values(BRD).filter(x=>x.st==='ok'&&x.exp>now).sort((p,q)=>(q.pin|0)-(p.pin|0)||q.ts-p.ts).slice(0,3).map(x=>({id:x.id,cat:x.cat,t:x.t,ts:x.ts,nick:x.nick,pin:x.pin|0,off:x.off|0}))})}
       if(ep==='delete'){if(u.pw!==hpw(pw,u.salt))return J(res,401,{error:'Неверный пароль.'});await libInit();const mh=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);for(const k of Object.keys(LIB))if(LIB[k].owner===mh){delete LIB[k];dirtyLib.delete(k);await store.del(k,'lib')}await store.del(auth);return J(res,200,{ok:true})}
       if(ep.startsWith('prof/')){
         const me=hid(auth),vis=g=>g.rep.length<5&&!g.h&&!g.b,pg=g=>({id:g.id,uid:g.owner,title:g.title,desc:g.desc,author:g.author,genre:g.genre,score:g.score,likes:g.likes.length,liked:g.likes.includes(me),n:g.obj.length,mine:g.owner===me,created:g.created});
@@ -265,7 +276,7 @@ http.createServer((req,res)=>{
         else if(ep==='usr/unfreeze'){delete tu.frz}
         else if(ep==='usr/clearbio'){tu.bio=''}
         else return J(res,404,{error:'Не найдено'});
-        await store.put(te,tu);UIDX=null;return J(res,200,{ok:true,user:row(te,tu)})}
+        await store.put(te,tu);UIDX=null;if(ep==='usr/ban')liveSend(te,'ban',{error:banMsg(tu)});else if(ep==='usr/unban')liveSend(te,'unban',{});else if(ep==='usr/freeze')liveSend(te,'freeze',{error:frzMsg(tu)||''});return J(res,200,{ok:true,user:row(te,tu)})}
       if(ep.startsWith('lib/')){
         await libInit();const me=crypto.createHash('sha256').update(auth).digest('hex').slice(0,12);
         const pub=g=>({id:g.id,uid:g.owner,title:g.title,desc:g.desc,author:g.author,genre:g.genre,score:g.score,likes:g.likes.length,liked:g.likes.includes(me),n:g.obj.length,mine:g.owner===me,created:g.created});
